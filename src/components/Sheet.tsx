@@ -29,6 +29,20 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     return () => { removeEventListener('keydown', k); document.body.style.overflow = '' }
   }, [open, onClose])
 
+  useEffect(() => {
+    if (!shown || !open || !sheet.current) return
+    const dialog = sheet.current
+    const previous = document.activeElement
+    const root = document.getElementById('root')!
+    const wasInert = root.inert
+    root.inert = true
+    if (!dialog.contains(previous)) dialog.focus({ preventScroll: true })
+    return () => {
+      root.inert = wasInert
+      if (previous instanceof HTMLElement) previous.focus({ preventScroll: true })
+    }
+  }, [shown, open])
+
   const down = (e: React.PointerEvent) => {
     drag.current = { y: e.clientY, dy: 0, t: performance.now() }
     ;(e.target as HTMLElement).setPointerCapture(e.pointerId)
@@ -55,7 +69,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   // Altijd los op de pagina (portal): animaties van het scherm mogen de sheet niet "vangen".
   return createPortal(
     <div className={'sheet-wrap' + (visible ? ' open' : '')} onClick={onClose}>
-      <div ref={sheet} className="sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+      <div ref={sheet} tabIndex={-1} className="sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="sheet-drag" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
           <div className="grabber" />
           <div className="sheet-head">

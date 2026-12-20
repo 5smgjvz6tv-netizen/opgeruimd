@@ -1,6 +1,6 @@
 // De build vult de lijst met de gehashte bestanden van deze release.
 const shell = /* SHELL_FILES */ []
-const cacheName = 'opgeruimd-shell-' + (shell.find(path => path.endsWith('.js')) || 'dev')
+const cacheName = 'opgeruimd-shell-' + (shell.find(path => path.includes('assets/index-') && path.endsWith('.js')) || 'dev')
 self.addEventListener('install', event => event.waitUntil((async () => {
   if (shell.length) await (await caches.open(cacheName)).addAll(shell)
   await self.skipWaiting()
@@ -22,7 +22,7 @@ self.addEventListener('fetch', event => {
 self.addEventListener('push', (e) => {
   let d = {}
   try { d = e.data ? e.data.json() : {} } catch { d = { body: e.data?.text() } }
-  const title = d.tag === 'reminder' ? 'Bas · ' + (d.title || 'Opgeruimd') : d.title || 'Opgeruimd'
+  const title = d.tag === 'reminder' ? 'Bas · ' + (d.title || 'TidyRally') : d.title || 'TidyRally'
   e.waitUntil(self.registration.showNotification(title, {
     body: d.body || '',
     tag: d.tag,

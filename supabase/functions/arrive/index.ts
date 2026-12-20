@@ -5,15 +5,15 @@ import { ensurePlan, localDate } from '../_shared/planner.ts'
 Deno.serve(async (req) => {
   const token = new URL(req.url).searchParams.get('t')
   if (!token || !/^[0-9a-f-]{36}$/i.test(token)) return json({ error: 'missing token' }, 400)
-  const { data: m } = await db.from('members').select('*').eq('arrive_token', token).maybeSingle()
+  const { data: m } = await db.from('members').select('*, households(timezone)').eq('arrive_token', token).maybeSingle()
   if (!m) return json({ error: 'unknown token' }, 404)
 
-  const today = localDate()
+  const today = localDate(new Date(), m.households.timezone)
   const snoozedForTime = m.snooze_until && new Date(m.snooze_until) > new Date() && !m.snooze_on_arrive
   if (snoozedForTime) return json({ ok: true, sent: false, reason: 'snoozed' })
   if (m.reminded_on === today && !m.snooze_on_arrive) return json({ ok: true, sent: false, reason: 'already reminded' })
 
-  await ensurePlan(db, m.household_id, today)
+  await ensurePlan(db, m.household_id, today, m.households.timezone)
   const msg = await reminder(m, today, m.snooze_on_arrive ? 'back' : 'arrive')
   await db.from('members').update({
     reminded_on: today, snooze_on_arrive: false, snooze_until: null, snooze_reason: null,

@@ -1,4 +1,4 @@
-// Eigen icoonset van Opgeruimd. 24×24, duotone: lijn = currentColor, zachte vlakken = currentColor met lage dekking.
+// Eigen icoonset van TidyRally. 24×24, duotone: lijn = currentColor, zachte vlakken = currentColor met lage dekking.
 export const GLYPHS: Record<string, string> = {
   keuken: '<path d="M5 11h14l-1.2 6.1a3 3 0 0 1-3 2.4H9.2a3 3 0 0 1-3-2.4Z" fill="currentColor" opacity=".18"/><path d="M5 11h14l-1.2 6.1a3 3 0 0 1-3 2.4H9.2a3 3 0 0 1-3-2.4L5 11ZM5 12.5l-2.5 1m16.5-1 2.5 1M9 8c-2.4-2 2.3-2.8 0-4.8m5.5 4.8c-2.4-2 2.3-2.8 0-4.8" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
   woonkamer: '<path d="M5.5 18.5A2.5 2.5 0 0 1 3 16v-3a2 2 0 0 1 4 0v1h10v-1a2 2 0 0 1 4 0v3a2.5 2.5 0 0 1-2.5 2.5Z" fill="currentColor" opacity=".18"/><path d="M5 11V9a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2M5.5 18.5V20m13-1.5V20M5.5 18.5A2.5 2.5 0 0 1 3 16v-3a2 2 0 0 1 4 0v1h10v-1a2 2 0 0 1 4 0v3a2.5 2.5 0 0 1-2.5 2.5Z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',

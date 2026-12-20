@@ -1,6 +1,8 @@
+import { historyRows } from '../lib/data'
+import { native, invite, shareFile, testAlert } from '../lib/native'
 import { useEffect, useRef, useState } from 'react'
 import { HomeLayoutPicker } from '../components/HomeLayoutPicker'
-import { LegalSheet, type LegalDoc } from '../components/LegalSheet'
+import { Contact, LegalSheet, type LegalDoc } from '../components/LegalSheet'
 import { Sheet } from '../components/Sheet'
 import { initialLayout, roomGroups, starterTasks } from '../lib/homeLayout'
 import { catalogRow } from '../lib/catalog'
@@ -11,7 +13,7 @@ import { Icon } from '../components/Icon'
 import { sb, useApp } from '../lib/data'
 import { haptic, setSound, sound, soundOn } from '../lib/feel'
 import { langChoice, setLang, t, type TKey } from '../lib/i18n'
-import { enablePush, isIOS, isStandalone, pushState } from '../lib/push'
+import { logout, enablePush, isIOS, isStandalone, pushState } from '../lib/push'
 
 const NOTIFY: [string, string, TKey, boolean][] = [
   ['reminder', 'bell', 'set.n.reminder', false], ['timer', 'timer', 'set.n.timer', false], ['swap', 'swap', 'set.n.swap', true],
@@ -65,11 +67,11 @@ export function Settings() {
         <h3 className="group-h">{t('set.reminder')}</h3>
         <div className="list">
           <div className="row"><Segmented value={mode} onChange={(v) => { setMode(v); act.patchMe({ fallback_time: v === 'time' ? fmtTime(time) : null }) }}
-            options={[{ v: 'time', label: t('set.modeTime') }, { v: 'arrive', label: t('set.modeArrive') }]} /></div>
+            options={[{ v: 'time', label: t('set.modeTime') }, { v: 'arrive', label: t(native ? 'native.off' : 'set.modeArrive') }]} /></div>
           {mode === 'time' && <TimeSlider value={time} onChange={setTime} />}
-          <Arrive url={`${SUPABASE_URL}/functions/v1/arrive?t=${me.arrive_token}`} />
+          {!native && <Arrive url={`${SUPABASE_URL}/functions/v1/arrive?t=${me.arrive_token}`} />}
         </div>
-        <p className="group-f">{t(mode === 'time' ? 'set.reminderFoot' : 'set.reminderFootArrive')}</p>
+        <p className="group-f">{t(native ? 'native.note' : mode === 'time' ? 'set.reminderFoot' : 'set.reminderFootArrive')}</p>
       </div>
 
       <Notifications />
@@ -84,7 +86,7 @@ export function Settings() {
             <span style={{ display: 'flex', gap: 4 }}>{d.members.map((m) => <Avatar key={m.user_id} m={m} size={26} />)}</span></div>}
           {size > 1 && <div className="row"><Ic name="key" /><span className="row-main"><span className="row-title">{t('set.code')}</span></span>
             <span className="mono" style={{ fontWeight: 700 }}>{hh.invite_code}</span>
-            <button className="icon-btn" aria-label={t('common.share')} onClick={() => navigator.share ? navigator.share({ title: 'Opgeruimd', text: hh.invite_code }).catch(() => {}) : navigator.clipboard.writeText(hh.invite_code)}><Icon name="share" size={18} /></button></div>}
+            <button className="icon-btn" aria-label={t('common.share')} onClick={() => invite(hh.invite_code)}><Icon name="share" size={18} /></button></div>}
         </div>
         <p className="group-f">{size > 1 ? t('set.houseFoot') : t('set.houseFootSolo')}</p>
       </div>
@@ -109,9 +111,9 @@ export function Settings() {
         <h3 className="group-h">{t('set.more')}</h3>
         <div className="list">
           <button className="row" onClick={() => act.patchMe({ onboarded_at: null })}><Ic name="info" /><span className="row-main"><span className="row-title">{t('set.tour')}</span></span><span className="chev"><Icon name="chevron" size={16} /></span></button>
-          <button className="row" onClick={() => sb.auth.signOut()}><Ic name="back" tone="red" /><span className="row-main"><span className="row-title" style={{ color: 'var(--bad)' }}>{t('set.logout')}</span></span></button>
+          <button className="row" onClick={() => logout()}><Ic name="back" tone="red" /><span className="row-main"><span className="row-title" style={{ color: 'var(--bad)' }}>{t('set.logout')}</span></span></button>
         </div>
-        <p className="group-f center">{t('set.version')}</p>
+        <p className="group-f center">{t('set.version')} · 1.0.0</p>
       </div>
     </div>
   )
@@ -124,44 +126,49 @@ function PrivacyAndAccount() {
   const [deleting, setDeleting] = useState(false)
   const [err, setErr] = useState('')
 
-  function exportData() {
+  async function exportData() {
+    setErr('')
+    const rows = await historyRows(d.household.id)
+    if (rows.error) { setErr(t('common.failed')); return }
     const payload = {
       exported_at: new Date().toISOString(),
       profile: { name: d.me.name, color: d.me.color, lang: langChoice(), fallback_time: d.me.fallback_time },
       household: { name: d.household.name, size: d.household.size, block_minutes: d.household.block_minutes, rest_days: d.household.rest_days, rooms: d.household.rooms, home_layout: d.household.home_layout },
       tasks: d.tasks,
-      rounds: d.items,
+      rounds: rows.data.filter(i => [i.user_id, i.done_by, i.helper].includes(d.me.user_id)),
+      xp: d.xp[d.me.user_id] ?? 0,
     }
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
+    if (native) return shareFile('TidyRally.json', blob).catch(() => setErr(t('common.failed')))
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `opgeruimd-data-${new Date().toISOString().slice(0, 10)}.json`
+    a.download = `TidyRally-${new Date().toISOString().slice(0, 10)}.json`
     a.click()
-    URL.revokeObjectURL(url)
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   async function deleteAccount() {
     setDeleting(true); setErr('')
     const { error } = await sb.rpc('delete_my_account')
     if (error) {
-      // Fallback als de RPC-migratie nog niet is uitgerold: verwijder eigen lidmaatschap en solo-huishouden.
-      const solo = d.members.length <= 1
-      const { error: mErr } = await sb.from('members').delete().eq('user_id', d.me.user_id)
-      if (mErr) { setErr(error.message); setDeleting(false); return }
-      if (solo) await sb.from('households').delete().eq('id', d.household.id)
+      setErr(t('legal.failed')); setDeleting(false); return
     }
     try {
-      for (const k of Object.keys(localStorage)) if (k.startsWith('opgeruimd.')) localStorage.removeItem(k)
-      sessionStorage.clear()
+      for (const k of Object.keys(localStorage)) {
+        if (k === 'opgeruimd.round.' + d.me.user_id || k.startsWith('opgeruimd.check.' + d.me.user_id + '.')) localStorage.removeItem(k)
+      }
+      localStorage.removeItem('opgeruimd.draft')
+      sessionStorage.removeItem('opgeruimd.signup-email')
     } catch { /* */ }
-    await sb.auth.signOut()
+    await logout()
   }
 
   return (
     <div className="group">
       <h3 className="group-h">{t('set.legal')}</h3>
       <div className="list">
+        <div className="row"><Ic name="people" /><div className="row-main"><div className="row-title">{t('support')}</div><Contact /></div></div>
         <button className="row" onClick={() => setLegal('privacy')}>
           <Ic name="lock" /><span className="row-main"><span className="row-title">{t('legal.privacy')}</span></span>
           <span className="chev"><Icon name="chevron" size={16} /></span>
@@ -179,6 +186,7 @@ function PrivacyAndAccount() {
           <span className="chev"><Icon name="chevron" size={16} /></span>
         </button>
       </div>
+      {!confirmDelete && err && <p role="alert" className="error">{err}</p>}
       <LegalSheet doc={legal} onClose={() => setLegal(null)} />
       <Sheet open={confirmDelete} onClose={() => !deleting && setConfirmDelete(false)} title={t('legal.deleteTitle')}>
         <p className="group-f" style={{ fontSize: 15, color: 'var(--text)' }}>{t('legal.deleteBody')}</p>
@@ -231,16 +239,16 @@ function Notifications() {
         <div className="row">
           <Ic name={on ? 'bell' : 'bell-off'} tone={on ? undefined : 'coral'} />
           <span className="row-main"><span className="row-title">{t('set.notif')}</span><span className="row-sub">{status}</span></span>
-          {on ? <button className="btn tinted sm" onClick={async () => { await act.testPush(); setTested(true) }}>{tested ? t('set.notifSent') : t('set.notifTest')}</button>
+          {on ? <button className="btn tinted sm" onClick={async () => { await (native ? testAlert() : act.testPush()); setTested(true) }}>{tested ? t('set.notifSent') : t('set.notifTest')}</button>
             : push === 'off' && (isStandalone || !isIOS) && <button className="btn primary sm" onClick={async () => { setErr(''); try { await enablePush(me.user_id); setPush('on') } catch (e) { setErr((e as Error).message) } }}>{t('set.notifTurnOn')}</button>}
         </div>
-        {NOTIFY.filter(([, , , social]) => !social || !d.solo).map(([key, icon, label]) => (
+        {NOTIFY.filter(([, , , social]) => !social || (!native && !d.solo)).map(([key, icon, label]) => (
           <label key={key} className={'row' + (on ? '' : ' row-dim')}><Ic name={icon} tone="gray" /><span className="row-main"><span className="row-title">{t(label)}</span></span>
             <Switch on={me.notify?.[key] !== false} label={t(label)} onChange={(v) => { haptic(4); act.patchMe({ notify: { ...me.notify, [key]: v } }) }} /></label>
         ))}
       </div>
       {err && <p className="error">{err}</p>}
-      <p className="group-f">{t('set.notifFoot')}</p>
+      <p className="group-f">{t(native ? 'native.note' : 'set.notifFoot')}</p>
     </div>
   )
 }

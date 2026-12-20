@@ -1,17 +1,18 @@
 import { localDate } from '../../supabase/functions/_shared/planner'
 import type { Data } from './data'
+import { taskTitle } from './catalog'
 import { sb } from './data'
 
 type SavedItem = { id: string; title: string; minutes: number; done_at: string | null }
-export type SavedRound = { household: string; date: string; minutes: number; items: SavedItem[] }
+export type SavedRound = { timezone?: string; household: string; date: string; minutes: number; items: SavedItem[] }
 type Change = { item: string; original: string | null; desired: boolean; at: string; household: string }
 const roundKey = (uid: string) => 'opgeruimd.round.' + uid
 const prefix = (uid: string) => 'opgeruimd.check.' + uid + '.'
 export function saveRound(d: Data) {
   const date = localDate()
-  const round: SavedRound = { household: d.household.id, date, minutes: d.household.block_minutes,
+  const round: SavedRound = { timezone: d.household.timezone, household: d.household.id, date, minutes: d.household.block_minutes,
     items: d.items.filter(i => i.user_id === d.me.user_id && i.date === date).map(i => ({
-      id: i.id, title: d.tasks.find(task => task.id === i.task_id)?.title ?? '', minutes: i.minutes, done_at: i.done_at,
+      id: i.id, title: taskTitle(d.tasks.find(task => task.id === i.task_id)), minutes: i.minutes, done_at: i.done_at,
     })) }
   try { localStorage.setItem(roundKey(d.me.user_id), JSON.stringify(round)) } catch { /* Browsing can continue when storage is full. */ }
 }

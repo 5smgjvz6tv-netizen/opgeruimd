@@ -1,0 +1,6 @@
+ios/
+tests/
+supabase/migrations/
+supabase/functions/arrive/
+supabase/functions/tick/
+supabase/.temp/

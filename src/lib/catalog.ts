@@ -195,8 +195,7 @@ export const catalogRow = (t: CatalogTask, householdId: string) => ({
 
 // ——— Engels (catalog.en.ts, los bestand) ———
 import { lang } from './i18n'
-const EN = (Object.values(import.meta.glob('./catalog.en.ts', { eager: true }))[0] as
-  { CATALOG_EN?: Record<string, { title: string; keywords: string }>; GROUPS_EN?: Record<string, string> } | undefined) ?? {}
+import * as EN from './catalog.en'
 export const catTitle = (t: CatalogTask) => (lang === 'en' && EN.CATALOG_EN?.[t.id]?.title) || t.title
 const BY_ID = new Map(CATALOG.flatMap((g) => g.tasks).map((t) => [t.id, t]))
 /** Toon de taaktitel in de huidige app-taal als het een catalogustaak is (anders de eigen titel). */

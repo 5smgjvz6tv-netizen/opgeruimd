@@ -1,13 +1,13 @@
 {
-  "name": "Opgeruimd",
-  "short_name": "Opgeruimd",
-  "description": "Maak van opruimen een spel. Bas zet je klusjes klaar voor een dagelijkse ronde van 15 minuten.",
+  "name": "TidyRally",
+  "short_name": "TidyRally",
+  "description": "Turn chores into a 15-minute game. Plan a daily round, earn XP and share the work with your household.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f4f4f6",
   "theme_color": "#f4f4f6",
-  "lang": "nl",
+  "lang": "en",
   "icons": [
     { "src": "bas-pine-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "bas-pine-512.png", "sizes": "512x512", "type": "image/png" },

@@ -39,32 +39,37 @@ export function LogSheet({ open, onClose, preset }: { open: boolean; onClose: ()
   const tasks = useMemo(() => {
     const f = q.trim().toLowerCase()
     return d.tasks.filter((x) => !x.archived)
-      .filter((x) => !f || x.title.toLowerCase().includes(f) || room(x.room).label.toLowerCase().includes(f))
+      .filter((x) => !f || taskTitle(x).toLowerCase().includes(f) || room(x.room).label.toLowerCase().includes(f))
       .map((x) => ({ x, due: !!dueSince(x, addDays(today, 2)) }))
-      .sort((a, b) => Number(b.due) - Number(a.due) || a.x.title.localeCompare(b.x.title)).map((y) => y.x)
+      .sort((a, b) => Number(b.due) - Number(a.due) || taskTitle(a.x).localeCompare(taskTitle(b.x))).map((y) => y.x)
   }, [d.tasks, q, today])
 
   const newTitle = q.trim()
-  const canNew = !pick && newTitle.length > 1 && !tasks.some((x) => x.title.toLowerCase() === newTitle.toLowerCase())
+  const canNew = !pick && newTitle.length > 1 && !tasks.some((x) => taskTitle(x).toLowerCase() === newTitle.toLowerCase())
   const minutes = mins ?? pick?.minutes ?? guess(newTitle).minutes ?? 10
   const xp = xpOf(minutes, pick?.effort ?? 2)
   const dayLabels = list('days.long')
 
+  const [failed, setFailed] = useState(false)
   async function save() {
+    setFailed(false)
     setBusy(true)
     const date = addDays(today, -when)
     const at = when === 0 ? new Date() : new Date(date + 'T12:00:00')
     const task = pick ?? await act.createForLog(newTitle, repeat)
-    if (!task) { setBusy(false); return }
-    await act.logDone(task, at, withId, minutes)
+    if (!task) { setBusy(false); setFailed(true); return }
+    setPick(task)
+    try { await act.logDone(task, at, withId, minutes) }
+    catch { setBusy(false); setFailed(true); return }
     sound('done'); haptic([10, 60, 20])
-    setDone({ title: task.title, next: nextDue({ ...task, last_done_at: at.toISOString(), archived: task.recurrence === 'once' }, addDays(today, 1)), xp })
+    setDone({ title: taskTitle(task), next: nextDue({ ...task, last_done_at: at.toISOString(), archived: task.recurrence === 'once' }, addDays(today, 1)), xp })
     setBusy(false)
     setTimeout(onClose, 1800)
   }
 
   return (
     <Sheet open={open} onClose={onClose} title={t('log.title')}>
+      {failed && <p role="alert" className="error">{t('common.failed')}</p>}
       {done ? (
         <div className="levelup">
           <Confetti />

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CATALOG, DEFAULT_ROOMS, catTitle, type CatalogTask } from '../lib/catalog'
+import { CATALOG, DEFAULT_ROOMS, taskTitle, catTitle, type CatalogTask } from '../lib/catalog'
 import { useApp, type Task, type TaskInput } from '../lib/data'
 import { xpOf } from '../lib/game'
 import { roomGroups } from '../lib/homeLayout'
@@ -31,6 +31,7 @@ export function TaskSheet({ open, onClose, task, onLogDone }: { open: boolean; o
   const { d, act } = useApp()
   const [f, setF] = useState<TaskInput>(blank)
   const [touched, setTouched] = useState({ room: false, minutes: false })
+  const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [mode, setMode] = useState<'lib' | 'own'>('lib')
   const [sel, setSel] = useState<Set<string>>(new Set())
@@ -43,7 +44,8 @@ export function TaskSheet({ open, onClose, task, onLogDone }: { open: boolean; o
 
   useEffect(() => {
     if (!open) return
-    setF(task ? { ...task, interval_days: task.interval_days ?? 7, time_of_day: task.time_of_day ?? null } : blank())
+    setFailed(false)
+    setF(task ? { ...task, title: taskTitle(task), interval_days: task.interval_days ?? 7, time_of_day: task.time_of_day ?? null } : blank())
     setTouched({ room: !!task, minutes: !!task })
     setMode(task ? 'own' : 'lib'); setSel(new Set())
   }, [open, task])
@@ -59,23 +61,25 @@ export function TaskSheet({ open, onClose, task, onLogDone }: { open: boolean; o
   async function save() {
     if (!valid) return
     setBusy(true)
-    await act.saveTask({
-      ...f, title: f.title.trim(),
+    try { await act.saveTask({
+      room: f.room, minutes: f.minutes, effort: f.effort, time_of_day: f.time_of_day, recurrence: f.recurrence, assignee: f.assignee,
+      title: task && f.title.trim() === taskTitle(task) ? task.title : f.title.trim(),
       weekdays: f.recurrence === 'weekly' ? [...f.weekdays].sort() : [],
       interval_days: f.recurrence === 'interval' ? f.interval_days : null,
       due_date: f.recurrence === 'once' ? f.due_date : null,
-    }, task?.id)
+    }, task?.id) } catch { setBusy(false); setFailed(true); return }
     setBusy(false); onClose()
   }
   async function addSelected() {
     setBusy(true)
-    await act.addCatalog(CATALOG.flatMap((r) => r.tasks).filter((x) => sel.has(x.id) && !existing.has(x.id)))
+    try { await act.addCatalog(CATALOG.flatMap((r) => r.tasks).filter((x) => sel.has(x.id) && !existing.has(x.id))) } catch { setBusy(false); setFailed(true); return }
     setBusy(false); onClose()
   }
   const days = list('days.short')
 
   return (
     <Sheet open={open} onClose={onClose} title={task ? t('task.edit') : t('task.new')}>
+      {failed && <p role="alert" className="error">{t('common.failed')}</p>}
       {!task && <Segmented value={mode} onChange={setMode} options={[{ v: 'lib', label: t('task.fromLib') }, { v: 'own', label: t('task.own') }]} />}
 
       {mode === 'lib' && !task ? (

@@ -1,5 +1,4 @@
 // Onboarding-keuzes (vóór het inloggen) bewaren en na het inloggen in één keer toepassen.
-import { fillPlan, localDate } from '../../supabase/functions/_shared/planner'
 import { lang } from './i18n'
 import { initialLayout, roomGroups, starterTasks, type HomeLayout } from './homeLayout'
 import { catalogRow } from './catalog'
@@ -26,13 +25,12 @@ export const clearDraft = () => { try { localStorage.removeItem(KEY) } catch { /
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 
 /** Maak het huishouden (of doe mee) met alles wat in de onboarding is gekozen. */
-export async function applyDraft(d: Draft, userId: string) {
+export async function applyDraft(d: Draft) {
   const layout = d.layout ?? initialLayout()
   const starter = d.path === 'new' ? starterTasks(layout).map(task => catalogRow(task, '')) : []
-  const profile = { ...d, layout, rooms: roomGroups(layout), lang, reminder: d.time === null ? null : hhmm(d.time) }
-  const { data: hid, error } = await sb.rpc('finish_home_setup', { profile, starter })
+  const profile = { ...d, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, layout, rooms: roomGroups(layout), lang, reminder: d.time === null ? null : hhmm(d.time) }
+  const { error } = await sb.rpc('finish_home_setup', { profile, starter })
   if (error) throw error
-  await fillPlan(sb, hid, localDate())
   clearDraft()
   sessionStorage.removeItem('opgeruimd.signup-email')
 }

@@ -1,4 +1,4 @@
-# Opgeruimd
+# TidyRally
 
 Een huishoudgame voor jezelf of je huisgenoten. Bas helpt je met een dagelijkse opruimronde van ongeveer 15 minuten.
 
@@ -21,3 +21,7 @@ npm run dev
 2. `supabase secrets set VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… VAPID_SUBJECT=https://…`
 3. `supabase functions deploy arrive tick --use-api`
 4. Zet de publieke waarden in `src/config.ts`
+
+## iOS en releasecontrole
+
+Zie [het lanceringsrapport](LAUNCH.md) voor de wijzigingen, testgrenzen en volgorde van de backenduitrol. Gebruik Node 22 of nieuwer, npm ci en npm test. Met npm run ios bouw je de webapp en synchroniseer je de lokale bestanden en Capacitor-plug-ins. Open daarna ios/App/App.xcodeproj in Xcode. Archieven en distributiebestanden blijven lokaal in release/.

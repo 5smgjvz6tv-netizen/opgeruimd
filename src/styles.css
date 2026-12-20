@@ -1,4 +1,4 @@
-/* Opgeruimd — ontwerpsysteem. Rustig en helder (iOS-stijl), met spel-accenten (XP, ringen, reeksen). */
+/* TidyRally — ontwerpsysteem. Rustig en helder (iOS-stijl), met spel-accenten (XP, ringen, reeksen). */
 :root {
   --bg: #f4f4f6;
   --card: #ffffff;
@@ -508,4 +508,15 @@ input[type='date'].field { min-width: 132px; min-height: 38px; padding: 6px 10px
   .cheering { animation: bas-hop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 2; }
   .cheering.tapped { animation: bas-hop 460ms cubic-bezier(0.34, 1.56, 0.64, 1) 2; }
   @keyframes bas-hop { 0%, 100% { transform: translateY(0) scale(1, 1) rotate(0deg); } 25% { transform: translateY(2px) scale(1.07, 0.93) rotate(-2deg); } 55% { transform: translateY(-9px) scale(0.95, 1.06) rotate(4deg); } }
+}
+
+/* Keep controls readable at larger text sizes and on small phones. */
+:focus-visible { outline: 3px solid var(--brand-ink); outline-offset: 3px; }
+.sheet:focus { outline: none; }
+.row-main, .task-main, .legal, .error { overflow-wrap: anywhere; }
+.welcome-features .row-sub { line-height: 1.4; }
+.welcome-intro .ob-sub { line-height: 1.45; }
+@media (max-height: 700px) {
+  .welcome-mark { width: 84px; }
+  .welcome-features { gap: 9px; }
 }

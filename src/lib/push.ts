@@ -1,12 +1,15 @@
+import { native } from './native'
+import { LocalNotifications } from '@capacitor/local-notifications'
+import { t } from './i18n'
 import { VAPID_PUBLIC_KEY } from '../config'
 import { sb } from './data'
 
 export const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-export const isStandalone = matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
-export const pushSupported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+export const isStandalone = native || matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
+export const pushSupported = native || 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 
 export function registerSW() {
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(console.error)
+  if (!native && 'serviceWorker' in navigator) navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(console.error)
 }
 
 const b64 = (s: string) => {
@@ -15,6 +18,10 @@ const b64 = (s: string) => {
 }
 
 export async function pushState(): Promise<'on' | 'off' | 'denied' | 'unsupported'> {
+  if (native) {
+    const { display } = await LocalNotifications.checkPermissions()
+    return display === 'granted' ? 'on' : display === 'denied' ? 'denied' : 'off'
+  }
   if (!pushSupported) return 'unsupported'
   if (Notification.permission === 'denied') return 'denied'
   if (Notification.permission !== 'granted') return 'off'
@@ -25,7 +32,12 @@ export async function pushState(): Promise<'on' | 'off' | 'denied' | 'unsupporte
 
 /** Moet vanuit een tik worden aangeroepen (iOS-eis). */
 export async function enablePush(userId: string) {
-  if ((await Notification.requestPermission()) !== 'granted') throw new Error('Meldingen zijn niet toegestaan')
+  if (native) {
+    if ((await LocalNotifications.requestPermissions()).display !== 'granted') throw new Error(t('set.notifDenied'))
+    window.dispatchEvent(new Event('alerts-enabled'))
+    return
+  }
+  if ((await Notification.requestPermission()) !== 'granted') throw new Error(t('set.notifDenied'))
   const reg = await navigator.serviceWorker.ready
   const sub = (await reg.pushManager.getSubscription()) ??
     (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(VAPID_PUBLIC_KEY) }))
@@ -38,3 +50,15 @@ export async function enablePush(userId: string) {
 
 /** Laat de server direct meldingen versturen (in plaats van te wachten op de minuut-tik). */
 export const flush = () => sb.functions.invoke('tick').catch(() => {})
+
+export async function logout() {
+  if (!native && pushSupported) {
+    const reg = await navigator.serviceWorker.getRegistration().catch(() => undefined)
+    const sub = await reg?.pushManager.getSubscription().catch(() => null)
+    if (sub) {
+      await sub.unsubscribe().catch(() => false)
+      await sb.from('push_subscriptions').delete().eq('endpoint', sub.endpoint)
+    }
+  }
+  await sb.auth.signOut({ scope: 'local' })
+}

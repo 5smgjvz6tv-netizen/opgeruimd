@@ -28,6 +28,14 @@ export const room = (id: string | null) => {
 
 // Slimme regels: raad ruimte en duur uit wat je typt.
 const RULES: [RegExp, string | null, number | null][] = [
+  [/laundry|washing machine|dryer|ironing|fold clothes/, 'was', 10],
+  [/kitchen|dishwasher|dishes|fridge|microwave|hob|stovetop|worktop/, 'keuken', 10],
+  [/bathroom|shower|mirror/, 'badkamer', 15],
+  [/bedroom|sheets|duvet/, 'slaapkamer', 10],
+  [/living room|sofa|couch|coffee table/, 'woonkamer', null],
+  [/vacuum|mop|floor/, null, 15],
+  [/dust|plants|rubbish|garbage|trash|\bbin\b/, null, 5],
+  [/windows|deep clean/, null, 30],
   [/was(sen|je)?\b|wasmachine|droger|strijk|vouw/, 'was', 10],
   [/keuken|aanrecht|vaatwas|afwas|oven|koelkast|magnetron|fornuis|kookplaat|afzuig/, 'keuken', 10],
   [/bad(kamer)?|douche|wc|toilet|wastafel|spiegel/, 'badkamer', 15],

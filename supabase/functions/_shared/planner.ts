@@ -44,8 +44,18 @@ export const MAX_ITEMS = 6
 export const EFFORT = { 1: 0.75, 2: 1, 3: 1.5 } as Record<number, number>
 export const points = (minutes: number, effort = 2) => Math.round(minutes * (EFFORT[effort] ?? 1))
 
-const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' })
-export const localDate = (d: Date | string = new Date()) => fmt.format(typeof d === 'string' ? new Date(d) : d)
+// Only the single-household UI changes this default. Workers pass the zone explicitly.
+let activeZone = TZ
+export function setHomeZone(zone = TZ) { activeZone = zone }
+const formats = new Map<string, Intl.DateTimeFormat>()
+export function localDate(d: Date | string = new Date(), timeZone = activeZone) {
+  let fmt = formats.get(timeZone)
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat('sv-SE', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
+    formats.set(timeZone, fmt)
+  }
+  return fmt.format(typeof d === 'string' ? new Date(d) : d)
+}
 export const addDays = (date: string, n: number) => {
   const d = new Date(date + 'T12:00:00Z')
   d.setUTCDate(d.getUTCDate() + n)
@@ -56,11 +66,11 @@ export const daysBetween = (a: string, b: string) =>
   Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 864e5)
 
 /** Sinds welke datum is deze taak "aan de beurt" (op of vóór `date`)? null = niet nodig. */
-export function dueSince(t: Task, date: string): string | null {
+export function dueSince(t: Task, date: string, zone = activeZone): string | null {
   if (t.archived) return null
   if (t.postponed_to && t.postponed_to > date) return null // verzet naar later
-  const last = t.last_done_at ? localDate(t.last_done_at) : null
-  const created = localDate(t.created_at)
+  const last = t.last_done_at ? localDate(t.last_done_at, zone) : null
+  const created = localDate(t.created_at, zone)
   if (t.recurrence === 'once') {
     if (last) return null
     const from = t.due_date ?? created
@@ -104,6 +114,7 @@ function score(t: Task, since: string, date: string) {
  * Wat niet past, schuift vanzelf door naar een volgende dag (het blijft "aan de beurt").
  */
 export function planDay(opts: {
+  zone?: string
   date: string
   tasks: Task[]
   members: { user_id: string }[]
@@ -131,7 +142,7 @@ export function planDay(opts: {
   const weight = (id: string) => load[id].pts + (weekLoad[id] ?? 0) / 4
 
   const due = tasks
-    .map((t) => ({ t, since: dueSince(t, date) }))
+    .map((t) => ({ t, since: dueSince(t, date, opts.zone) }))
     .filter((x): x is { t: Task; since: string } => !!x.since && !taken.has(x.t.id))
     .sort((a, b) => score(b.t, b.since, date) - score(a.t, a.since, date) || a.t.created_at.localeCompare(b.t.created_at))
 
@@ -168,16 +179,19 @@ export function suggestExtras(tasks: Task[], date: string, planned: Set<string>,
 type Db = any
 
 /** Vul de planning van `date` aan. Met `only` alleen die taken (bijv. een net toegevoegde). */
-export async function fillPlan(db: Db, householdId: string, date: string, only?: string[]) {
+export async function fillPlan(db: Db, householdId: string, date: string, only?: string[], zone = activeZone) {
   const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString()
-  const [hh, members, tasks, existing, done] = await Promise.all([
-    db.from('households').select('block_minutes, rest_days').eq('id', householdId).single(),
-    db.from('members').select('user_id').eq('household_id', householdId),
+  const hh = await db.from('households').select('*').eq('id', householdId).single()
+  if (hh.error) throw hh.error
+  const [members, tasks, existing, done] = await Promise.all([
+    hh.data.timezone && typeof window !== 'undefined'
+      ? db.rpc('household_roster')
+      : db.from('members').select('user_id').eq('household_id', householdId),
     db.from('tasks').select('*').eq('household_id', householdId).eq('archived', false),
     db.from('plan_items').select('task_id, user_id, minutes').eq('household_id', householdId).eq('date', date),
     db.from('plan_items').select('done_by, helper, minutes, tasks(effort)').eq('household_id', householdId).eq('status', 'done').gte('done_at', weekAgo),
   ])
-  if (hh.error || !hh.data) return
+  for (const result of [hh, members, tasks, existing, done]) if (result.error) throw result.error
   const weekLoad: Record<string, number> = {}
   for (const r of done.data ?? []) {
     const p = points(r.minutes, r.tasks?.effort)
@@ -185,6 +199,7 @@ export async function fillPlan(db: Db, householdId: string, date: string, only?:
   }
   const pool = (tasks.data ?? []) as Task[]
   const rows = planDay({
+    zone,
     date,
     tasks: only ? pool.filter((t) => only.includes(t.id)) : pool,
     members: members.data ?? [],
@@ -193,15 +208,25 @@ export async function fillPlan(db: Db, householdId: string, date: string, only?:
     weekLoad,
     existing: existing.data ?? [],
   }).map((r) => ({ ...r, household_id: householdId, date }))
-  if (rows.length) await db.from('plan_items').upsert(rows, { onConflict: 'date,task_id', ignoreDuplicates: true })
+  if (rows.length) {
+    const { error } = await db.from('plan_items').upsert(rows, { onConflict: 'date,task_id', ignoreDuplicates: true })
+    if (error) throw error
+  }
 }
 
 /** Maak de dagplanning één keer per dag (wie het eerst komt, maalt het eerst). */
-export async function ensurePlan(db: Db, householdId: string, date: string) {
-  const { data } = await db
+export async function ensurePlan(db: Db, householdId: string, date: string, zone = activeZone) {
+  const { data, error } = await db
     .from('plan_days')
     .upsert({ household_id: householdId, date }, { onConflict: 'household_id,date', ignoreDuplicates: true })
     .select()
-  if (data?.length) await fillPlan(db, householdId, date)
+  if (error) throw error
+  if (data?.length) {
+    try { await fillPlan(db, householdId, date, undefined, zone) }
+    catch (failure) {
+      await db.from('plan_days').delete().eq('household_id', householdId).eq('date', date)
+      throw failure
+    }
+  }
   return !!data?.length
 }

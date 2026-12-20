@@ -9,7 +9,7 @@ export function OfflineRound({ uid, retry, message }: { uid: string; retry: () =
   const [round, setRound] = useState(() => savedRound(uid))
   const refresh = () => setRound(savedRound(uid))
   useEffect(() => { addEventListener('storage', refresh); return () => removeEventListener('storage', refresh) }, [uid])
-  const items = round?.date === localDate() ? round.items : []
+  const items = round?.date === localDate(new Date(), round?.timezone) ? round.items : []
   const done = items.filter(i => i.done_at).length
   return <main className="app page">
     <header className="hdr"><h1>{t('offline.title')}</h1></header>

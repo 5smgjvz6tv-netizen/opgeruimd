@@ -1,3 +1,4 @@
+import { invite } from '../lib/native'
 import { useState } from 'react'
 import { addDays, localDate } from '../../supabase/functions/_shared/planner'
 import { Avatar, Ic, Ring, XpBar } from '../components/Bits'
@@ -229,9 +230,7 @@ function Activity() {
 export function Invite() {
   const { d } = useApp()
   const code = d.household.invite_code
-  const share = () => navigator.share
-    ? navigator.share({ title: 'Opgeruimd', text: `${t('prog.inviteSub')} ${code}`, url: location.origin + location.pathname }).catch(() => {})
-    : navigator.clipboard.writeText(code)
+  const share = () => invite(code)
   return (
     <div className="group">
       <h3 className="group-h">{t('prog.invite')}</h3>

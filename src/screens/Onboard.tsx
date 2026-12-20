@@ -37,11 +37,11 @@ export function Onboard({ authed, userId, onDone }: { authed?: boolean; userId?:
   async function finish() {
     if (!userId) return
     setBusy(true); setErr('')
-    try { await applyDraft(dr, userId); onDone() } catch (e) { setErr((e as Error).message); setBusy(false) }
+    try { await applyDraft(dr); onDone() } catch (e) { setErr((e as Error).message); setBusy(false) }
   }
 
   const foot = (label: string, ok = true, onClick: () => void = next) => (
-    <div className="ob-foot"><button className="btn primary block" disabled={!ok || busy} onClick={onClick}>{busy ? <span className="spinner" /> : label}</button>{err && <p className="error center">{err}</p>}</div>
+    <div className="ob-foot"><button className="btn primary block" disabled={!ok || busy} onClick={onClick}>{busy ? <span className="spinner" /> : label}</button>{err && <p role="alert" className="error center">{err}</p>}</div>
   )
   const layout = dr.layout ?? initialLayout()
   const starter = starterTasks(layout)
@@ -70,7 +70,7 @@ export function Onboard({ authed, userId, onDone }: { authed?: boolean; userId?:
           <>
             <div className="welcome-intro">
               <Bas className="welcome-mark" />
-              <h1>Opgeruimd</h1>
+              <h1>TidyRally</h1>
               <p className="ob-sub" style={{ marginTop: 0 }}>{t('app.tagline')}</p>
             </div>
             <div className="list welcome-features">
@@ -207,15 +207,15 @@ function CodeStep({ code, onCode, onNext }: { code: string; onCode: (c: string) 
   const [busy, setBusy] = useState(false)
   async function check() {
     setBusy(true); setErr('')
-    const { data } = await sb.rpc('code_exists', { code })
+    const { data, error } = await sb.rpc('code_exists', { code })
     setBusy(false)
-    data ? onNext() : setErr(t('ob.badCode'))
+    data ? onNext() : setErr(t(error ? 'common.failed' : 'ob.badCode'))
   }
   return (
     <>
       <div><h1 className="ob-title">{t('ob.codeTitle')}</h1><p className="ob-sub">{t('ob.codeSub')}</p></div>
-      <input className="field big mono center" placeholder={t('ob.codePh')} value={code} maxLength={6} autoFocus onChange={(e) => onCode(e.target.value.toUpperCase())} />
-      {err && <p className="error center">{err}</p>}
+      <input className="field big mono center" aria-label={t('ob.codeTitle')} autoComplete="off" autoCapitalize="characters" placeholder={t('ob.codePh')} value={code} maxLength={6} autoFocus onChange={(e) => onCode(e.target.value.replace(/[^a-z0-9]/gi, '').toUpperCase())} />
+      {err && <p role="alert" className="error center">{err}</p>}
       <div className="ob-foot"><button className="btn primary block" disabled={code.length < 6 || busy} onClick={check}>{busy ? <span className="spinner" /> : t('common.next')}</button></div>
     </>
   )
@@ -299,7 +299,7 @@ function Account({ dr, email, setEmail, onLogin }: EmailField & { dr: Draft; onL
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setErr(''); setBusy(true)
     sessionStorage.setItem('opgeruimd.signup-email', email.trim().toLowerCase())
-    const { data, error } = await sb.auth.signUp({ email, password: pw })
+    const { data, error } = await sb.auth.signUp({ email: email.trim(), password: pw })
     if (error || !data.user) { sessionStorage.removeItem('opgeruimd.signup-email'); setBusy(false); return setErr(error?.message.includes('already') ? t('ob.exists') : error?.message ?? '') }
     if (!data.session) { setErr(t('ob.confirmEmail')); setBusy(false) }
   }
@@ -327,7 +327,7 @@ function Account({ dr, email, setEmail, onLogin }: EmailField & { dr: Draft; onL
             <button type="button" className="link" onClick={() => setLegal('privacy')}>{t('legal.privacy').toLowerCase()}</button>
             {t('legal.agreeAfter')}
           </p>
-          {err && <p className="error">{err}</p>}
+          {err && <p role="alert" className="error">{err}</p>}
         </div>
         <div className="ob-foot"><button className="btn primary block" disabled={busy}>{busy ? <><span className="spinner" />{t('ob.creating')}</> : t('ob.create')}</button><button type="button" className="btn soft block" onClick={onLogin}>{t('ob.haveAccount')}</button></div>
       </form>
@@ -337,14 +337,22 @@ function Account({ dr, email, setEmail, onLogin }: EmailField & { dr: Draft; onL
 }
 
 function Login({ email, setEmail }: EmailField) {
+  const [notice, setNotice] = useState('')
+  async function recover() {
+    setBusy(true); setErr(''); setNotice('')
+    const { error } = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: 'https://opgeruimd.vercel.app/' })
+    setBusy(false)
+    if (error) setErr(t('common.failed'))
+    else setNotice(t('sent'))
+  }
   const [pw, setPw] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setErr(''); setBusy(true)
-    const { error } = await sb.auth.signInWithPassword({ email, password: pw })
+    const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password: pw })
     setBusy(false)
-    if (error) setErr(error.message.includes('Invalid') ? t('ob.wrongLogin') : error.message)
+    if (error) setErr(error.message.includes('Invalid') ? t('ob.wrongLogin') : t('common.failed'))
   }
   return (
     <form style={{ display: 'contents' }} onSubmit={submit}>
@@ -352,7 +360,9 @@ function Login({ email, setEmail }: EmailField) {
       <div className="group">
         <input className="field" aria-label={t('ob.email')} type="email" autoComplete="email" placeholder={t('ob.email')} value={email} onChange={(e) => setEmail(e.target.value)} required />
         <input className="field" aria-label={t('ob.password')} type="password" autoComplete="current-password" placeholder={t('ob.password')} value={pw} onChange={(e) => setPw(e.target.value)} required />
-        {err && <p className="error">{err}</p>}
+        <button className="link" type="button" disabled={busy || !email.trim()} onClick={recover}>{t('forgot')}</button>
+        {notice && <p role="status">{notice}</p>}
+        {err && <p role="alert" className="error">{err}</p>}
       </div>
       <div className="ob-foot"><button className="btn primary block" disabled={busy}>{busy ? <span className="spinner" /> : t('ob.login')}</button></div>
     </form>

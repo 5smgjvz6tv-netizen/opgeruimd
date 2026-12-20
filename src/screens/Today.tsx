@@ -1,3 +1,4 @@
+import { native, shareFile } from '../lib/native'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { addDays, localDate, suggestExtras, weekday } from '../../supabase/functions/_shared/planner'
 import { Avatar, Check, Chips, Confetti, Ic, Ring, XpBar } from '../components/Bits'
@@ -197,7 +198,7 @@ export function Today({ goSettings, goProgress, onLog, onAdd }: { goSettings: ()
     }
   }
   const time = me.fallback_time?.slice(0, 5)
-  const reminderNote = time ? t('today.reminderBoth', { time }) : t('today.reminderArrive')
+  const reminderNote = native ? (time ? t('native.time', { time }) : '') : time ? t('today.reminderBoth', { time }) : t('today.reminderArrive')
 
   return (
     <div className="page">
@@ -318,15 +319,16 @@ export function Today({ goSettings, goProgress, onLog, onAdd }: { goSettings: ()
                     extraCount: extraDone,
                   })
                   if (blob) {
-                    const file = new File([blob], 'opgeruimd-ronde.png', { type: 'image/png' })
+                    if (native) { await shareFile('TidyRally.png', blob).catch(() => {}); return }
+                    const file = new File([blob], 'TidyRally.png', { type: 'image/png' })
                     if (navigator.canShare?.({ files: [file] })) {
-                      try { await navigator.share({ files: [file], title: 'Opgeruimd' }); return } catch { return }
+                      try { await navigator.share({ files: [file], title: 'TidyRally' }); return } catch { return }
                     }
                     // Desktop / browser zonder file-share: download het kaartje direct
                     const url = URL.createObjectURL(blob)
                     const a = document.createElement('a')
                     a.href = url
-                    a.download = 'opgeruimd-ronde.png'
+                    a.download = 'TidyRally.png'
                     a.click()
                     URL.revokeObjectURL(url)
                     setSharedDone(true); setTimeout(() => setSharedDone(false), 2500)

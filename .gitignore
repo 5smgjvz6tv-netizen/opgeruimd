@@ -4,3 +4,4 @@ dist
 supabase/.temp
 supabase/functions/deno.lock
 .vercel
+release/

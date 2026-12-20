@@ -19,15 +19,19 @@ export async function push(userId: string, payload: Payload) {
   const { data } = await db.from('push_subscriptions').select('*').eq('user_id', userId)
   await Promise.all((data ?? []).map(async (s) => {
     try {
+      const url = new URL(s.endpoint)
+      const allowed = ['web.push.apple.com', 'fcm.googleapis.com', 'updates.push.services.mozilla.com', 'wns.windows.com']
+      if (url.protocol !== 'https:' || url.port || url.username || url.password ||
+        !allowed.some(host => url.hostname === host || url.hostname.endsWith('.' + host))) return
       await webpush.sendNotification(
         { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
         JSON.stringify(payload),
-        { TTL: 3600, urgency: 'high' },
+        { TTL: 3600, urgency: 'high', timeout: 8000 },
       )
     } catch (e) {
       const code = (e as { statusCode?: number }).statusCode
       if (code === 404 || code === 410) await db.from('push_subscriptions').delete().eq('endpoint', s.endpoint)
-      else console.error('push failed', code, e)
+      else console.error('push failed', code)
     }
   }))
 }
@@ -74,7 +78,7 @@ export async function reminder(m: { user_id: string; name: string; lang?: string
   const body = en
     ? pick([
         `Start with ${first}${rest ? ` (+${rest} more)` : ''} — ±${min} min and you’re done for the day. Let’s go!`,
-        `Just ${list} (±${min} min). Smash it out now, relax guilt-free after.`,
+        `Just ${list} (±${min} min). A little now, then a break.`,
         `±${min} min for ${list}. Start the timer and keep your streak alive!`,
       ], seed + 1)
     : pick([

@@ -25,8 +25,7 @@ const P: Record<string, string> = {
   calendar: 'M8 3v4M16 3v4M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1',
 }
 // Eigen icoonset (glyphs.ts, duotone). Zolang een naam daar ontbreekt, valt hij terug op de lijntjes hierboven.
-const GLYPHS: Record<string, string> =
-  (Object.values(import.meta.glob('./glyphs.ts', { eager: true }))[0] as { GLYPHS?: Record<string, string> } | undefined)?.GLYPHS ?? {}
+import { GLYPHS } from './glyphs'
 
 export function Icon({ name, size = 22, fill = false, className }: { name: string; size?: number; fill?: boolean; className?: string }) {
   const g = GLYPHS[name]

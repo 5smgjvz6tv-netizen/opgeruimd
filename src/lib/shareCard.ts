@@ -32,7 +32,7 @@ function fitText(ctx: CanvasRenderingContext2D, text: string, maxW: number) {
   return s.trimEnd() + '…'
 }
 
-/** Teken een deelbare 1080×1350 Opgeruimd-trofeekaart (PNG) voor WhatsApp / iMessage. */
+/** Teken een deelbare 1080×1350 TidyRally-trofeekaart (PNG) voor WhatsApp / iMessage. */
 export async function renderShareCard(input: ShareCardInput): Promise<Blob | null> {
   const W = 1080, H = 1350
   const canvas = document.createElement('canvas')
@@ -108,13 +108,13 @@ export async function renderShareCard(input: ShareCardInput): Promise<Blob | nul
   ctx.fillStyle = 'rgba(229, 241, 229, 0.85)'
   ctx.font = `500 32px ${font}`
   const sub = input.extraCount > 0
-    ? (nl ? `Hele opruimronde + ${input.extraCount} extra afgevinkt` : `Full tidy-up round + ${input.extraCount} bonus done`)
-    : (nl ? 'Opruimronde van vandaag helemaal afgevinkt' : 'Today’s tidy-up round is completely checked off')
+    ? (nl ? `Hele opruimronde + ${input.extraCount} extra afgevinkt` : `Round complete · Bonus tasks: ${input.extraCount}`)
+    : (nl ? 'Opruimronde van vandaag helemaal afgevinkt' : 'Today’s round is complete!')
   ctx.fillText(fitText(ctx, sub, W - 120), W / 2, 548)
 
   // 5. Drie stat-kaartjes
   const stats = [
-    { val: `${input.minutes} min`, label: nl ? 'Opgeruimd' : 'Tidied', accent: '#ffffff' },
+    { val: `${input.minutes} min`, label: nl ? 'Opgeruimd' : 'Time spent', accent: '#ffffff' },
     { val: `+${input.xp} XP`, label: nl ? 'Verdiend' : 'Earned', accent: '#f6c66a' },
     { val: input.streak > 0 ? `${input.streak}d` : `${input.tasks.length}`, label: input.streak > 0 ? 'Streak' : (nl ? 'Klussen' : 'Chores'), accent: '#b6f451' },
   ]
@@ -182,14 +182,14 @@ export async function renderShareCard(input: ShareCardInput): Promise<Blob | nul
   if (extraMore > 0) {
     ctx.fillStyle = '#61636a'
     ctx.font = `600 26px ${font}`
-    ctx.fillText(nl ? `+ nog ${extraMore} klus(sen)` : `+ ${extraMore} more chore(s)`, 174, boxY + 52 + shown.length * rowH)
+    ctx.fillText(nl ? `+ nog ${extraMore} ${extraMore === 1 ? 'klus' : 'klussen'}` : `+ ${extraMore} more ${extraMore === 1 ? 'chore' : 'chores'}`, 174, boxY + 52 + shown.length * rowH)
   }
 
   // 7. Footer branding
   ctx.textAlign = 'center'
   ctx.fillStyle = 'rgba(255,255,255,0.65)'
   ctx.font = `700 28px ${font}`
-  ctx.fillText('Opgeruimd · opgeruimd.vercel.app', W / 2, H - 64)
+  ctx.fillText('TidyRally · opgeruimd.vercel.app', W / 2, H - 64)
 
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'))
 }

@@ -1,3 +1,4 @@
+import { native } from '../lib/native'
 import { useState } from 'react'
 import { useApp } from '../lib/data'
 import { t, type TKey } from '../lib/i18n'
@@ -10,7 +11,7 @@ export function SnoozeSheet({ open, onClose }: { open: boolean; onClose: () => v
   const { d, act } = useApp()
   const [reason, setReason] = useState<TKey>(REASONS[0][0])
   const [custom, setCustom] = useState('')
-  const [when, setWhen] = useState<'arrive' | 1 | 2 | 'tomorrow'>('arrive')
+  const [when, setWhen] = useState<'arrive' | 1 | 2 | 'tomorrow'>(native ? 1 : 'arrive')
   const text = custom.trim() || t(reason)
 
   return (
@@ -20,7 +21,7 @@ export function SnoozeSheet({ open, onClose }: { open: boolean; onClose: () => v
         <input className="field" style={{ marginTop: 10 }} placeholder={t('snooze.custom')} value={custom} onChange={(e) => setCustom(e.target.value)} /></div>
       <div><span className="label">{t('snooze.when')}</span>
         <Chips value={when} onChange={setWhen} options={[
-          { v: 'arrive', label: t('snooze.w.arrive'), icon: 'pin' }, { v: 1, label: t('snooze.w.1h'), icon: 'clock' },
+          ...(native ? [] : [{ v: 'arrive' as const, label: t('snooze.w.arrive'), icon: 'pin' }]), { v: 1, label: t('snooze.w.1h'), icon: 'clock' },
           { v: 2, label: t('snooze.w.2h'), icon: 'clock' }, { v: 'tomorrow', label: t('snooze.w.tomorrow'), icon: 'calendar' },
         ]} />
         <p className="group-f" style={{ marginTop: 8 }}>

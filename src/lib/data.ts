@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { SUPABASE_KEY, SUPABASE_URL } from '../config'
-import { addDays, ensurePlan, fillPlan, localDate, type PlanItem, type Task } from '../../supabase/functions/_shared/planner'
+import { addDays, setHomeZone, ensurePlan, fillPlan, localDate, type PlanItem, type Task } from '../../supabase/functions/_shared/planner'
 import { flush } from './push'
 import { lang, langChoice, setLang, t as tr } from './i18n'
 import { hasChecks, recordCheck, saveRound, syncChecks } from './offlineRound'
@@ -26,88 +26,120 @@ export type Member = {
   notify: Record<string, boolean>
   onboarded_at: string | null
 }
-export type Household = { home_layout?: HomeLayout | null; id: string; name: string; invite_code: string; block_minutes: number; rest_days: number[]; rooms: string[] | null; size: number }
+export type Household = { timezone?: string; home_layout?: HomeLayout | null; id: string; name: string; invite_code: string; block_minutes: number; rest_days: number[]; rooms: string[] | null; size: number }
 export type Data = { me: Member; partner: Member | null; others: Member[]; solo: boolean; members: Member[]; household: Household; tasks: Task[]; items: PlanItem[]; xp: Record<string, number> }
 export type TaskInput = Pick<Task, 'title' | 'room' | 'minutes' | 'recurrence' | 'weekdays' | 'interval_days' | 'assignee' | 'due_date' | 'effort' | 'time_of_day'>
 
 /** Laadt alles van het huishouden en blijft live in sync met de andere telefoon. */
+export async function pages<T>(fetchPage: (start: number, end: number) => PromiseLike<{ data: T[] | null; error: unknown }>) {
+  const data: T[] = []
+  for (;;) {
+    const page = await fetchPage(data.length, data.length + 499)
+    if (page.error || !page.data) return { error: page.error ?? true, data: [] }
+    data.push(...page.data)
+    if (page.data.length < 500) return { data, error: null }
+  }
+}
+
+export function historyRows(h: string, from?: string) {
+  return pages<PlanItem>((start, end) => {
+    let query = sb.from('plan_items').select('*').eq('household_id', h)
+    if (from) query = query.gte('date', from)
+    return query.order('date', { ascending: false }).order('id').range(start, end)
+  })
+}
+
 export function useHousehold(userId: string) {
   const [data, setData] = useState<Data | null | undefined>(undefined)
   const [unavailable, setUnavailable] = useState(!navigator.onLine)
   const [syncError, setSyncError] = useState('')
   const revision = useRef(0)
-  const hid = useRef<string | null>(null)
+  const planned = useRef('')
+  const [houseId, setHouseId] = useState('')
 
   const load = useCallback(async () => {
     const rev = ++revision.current
     if (!navigator.onLine) { setUnavailable(true); return }
-    const { data: me, error } = await sb.from('members').select('*').eq('user_id', userId).maybeSingle()
-    if (rev !== revision.current) return
-    if (error) { setUnavailable(true); return }
-    if (!me) { setUnavailable(false); return setData(null) }
-    if (hasChecks(userId)) {
-      try { await syncChecks(userId, me.household_id); setSyncError('') }
-      catch { setSyncError(tr('offline.failed')); setUnavailable(true); return }
-    }
-    if (hid.current !== me.household_id) {
-      hid.current = me.household_id
-      await ensurePlan(sb, me.household_id, localDate())
-    }
-    const h = me.household_id
-    const [hh, members, tasks, items, xpRows] = await Promise.all([
-      sb.from('households').select('*').eq('id', h).single(),
-      sb.from('members').select('*').eq('household_id', h).order('created_at'),
-      sb.from('tasks').select('*').eq('household_id', h).order('created_at'),
-      sb.from('plan_items').select('*').eq('household_id', h).gte('date', addDays(localDate(), -60)),
-      sb.rpc('household_xp'),
-    ])
-    if (rev !== revision.current) return
-    if (!hh.data || [hh, members, tasks, items, xpRows].some(result => result.error)) { setUnavailable(true); return }
-    const xp: Record<string, number> = {}
-    for (const r of (xpRows.data ?? []) as { user_id: string; xp: number }[]) xp[r.user_id] = Number(r.xp)
-    const all = (members.data ?? []) as Member[]
-    const snapshot: Data = {
-      me: all.find((m) => m.user_id === userId) ?? me,
-      partner: all.find((m) => m.user_id !== userId) ?? null,
-      others: all.filter((m) => m.user_id !== userId),
-      // Alleen wonen: geen huisgenoten-functies (tenzij er toch iemand is meegedaan).
-      solo: (hh.data?.size ?? 2) === 1 && all.length <= 1,
-      members: all,
-      household: hh.data,
-      tasks: tasks.data ?? [],
-      items: items.data ?? [],
-      xp,
-    }
-    saveRound(snapshot)
-    setData(snapshot); setUnavailable(false); setSyncError('')
-    // Taal synchroniseren: als dit apparaat op 'auto' staat (bijv. net op beginscherm gezet), neem de gekozen accounttaal over.
-    const savedLang = (me as { lang?: string }).lang
-    if (langChoice() === 'auto' && (savedLang === 'nl' || savedLang === 'en') && savedLang !== lang) setLang(savedLang)
-    else if (savedLang !== lang) sb.from('members').update({ lang }).eq('user_id', userId).then(() => {})
+    try {
+      const { data: me, error } = await sb.from('members').select('*').eq('user_id', userId).maybeSingle()
+      if (rev !== revision.current) return
+      if (error) { setUnavailable(true); return }
+      if (!me) { setUnavailable(false); return setData(null) }
+      if (hasChecks(userId)) {
+        try { await syncChecks(userId, me.household_id); setSyncError('') }
+        catch { setSyncError(tr('offline.failed')); setUnavailable(true); return }
+      }
+      const h = me.household_id
+      const hh = await sb.from('households').select('*').eq('id', h).single()
+      if (rev !== revision.current) return
+      if (!hh.data) throw hh.error
+      setHomeZone(hh.data.timezone)
+      const key = h + localDate()
+      if (planned.current !== key) {
+        await ensurePlan(sb, h, localDate())
+        planned.current = key
+      }
+      setHouseId(h)
+      const [members, tasks, items, xpRows] = await Promise.all([
+        hh.data.timezone ? sb.rpc('household_roster') : sb.from('members').select('*').eq('household_id', h).order('created_at'),
+        pages<Task>((a,b) => sb.from('tasks').select('*').eq('household_id', h).order('created_at').order('id').range(a,b)),
+        historyRows(h, addDays(localDate(), -60)),
+        sb.rpc('household_xp'),
+      ])
+      if (rev !== revision.current) return
+      if (!hh.data || [hh, members, tasks, items, xpRows].some(result => result.error)) { setUnavailable(true); return }
+      const xp: Record<string, number> = {}
+      for (const r of (xpRows.data ?? []) as { user_id: string; xp: number }[]) xp[r.user_id] = Number(r.xp)
+      const all = ((members.data ?? []) as Member[]).map(member => member.user_id === userId ? me : member)
+      const snapshot: Data = {
+        me: all.find((m) => m.user_id === userId) ?? me,
+        partner: all.find((m) => m.user_id !== userId) ?? null,
+        others: all.filter((m) => m.user_id !== userId),
+        // Alleen wonen: geen huisgenoten-functies (tenzij er toch iemand is meegedaan).
+        solo: (hh.data?.size ?? 2) === 1 && all.length <= 1,
+        members: all,
+        household: hh.data,
+        tasks: tasks.data ?? [],
+        items: items.data ?? [],
+        xp,
+      }
+      saveRound(snapshot)
+      setData(snapshot); setUnavailable(false); setSyncError('')
+      // Taal synchroniseren: als dit apparaat op 'auto' staat (bijv. net op beginscherm gezet), neem de gekozen accounttaal over.
+      const savedLang = (me as { lang?: string }).lang
+      if (langChoice() === 'auto' && (savedLang === 'nl' || savedLang === 'en') && savedLang !== lang) setLang(savedLang)
+      else if (savedLang !== lang) sb.from('members').update({ lang }).eq('user_id', userId).then(() => {})
+    } catch { if (rev === revision.current) setUnavailable(true) }
   }, [userId])
 
   useEffect(() => {
-    load()
+    if (!houseId) return
     let t: ReturnType<typeof setTimeout>
     const soon = () => { clearTimeout(t); t = setTimeout(load, 150) }
     const ch = sb.channel('household')
     for (const table of ['households', 'members', 'tasks', 'plan_items']) {
-      ch.on('postgres_changes', { event: '*', schema: 'public', table }, soon)
+      ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: (table === 'households' ? 'id' : 'household_id') + '=eq.' + houseId }, soon)
     }
     ch.subscribe()
+    return () => { sb.removeChannel(ch); clearTimeout(t) }
+  }, [houseId, load])
+
+  useEffect(() => {
+    load()
     // Terug in de app (of nieuwe dag): plan van vandaag zeker maken en verversen.
     let day = localDate()
     const wake = async () => {
       if (document.visibilityState !== 'visible') return
-      if (hid.current && day !== localDate()) { day = localDate(); await ensurePlan(sb, hid.current, day) }
+      day = localDate()
       load()
     }
     const disconnect = () => { revision.current++; setUnavailable(true) }
     window.addEventListener('offline', disconnect)
     window.addEventListener('online', load)
     document.addEventListener('visibilitychange', wake)
-    const iv = setInterval(wake, 60_000)
-    return () => { revision.current++; window.removeEventListener('offline', disconnect); window.removeEventListener('online', load); sb.removeChannel(ch); document.removeEventListener('visibilitychange', wake); clearInterval(iv); clearTimeout(t) }
+    const iv = setInterval(() => { if (day !== localDate()) wake() }, 30_000)
+    const fallback = setInterval(wake, 300_000)
+    return () => { revision.current++; window.removeEventListener('offline', disconnect); window.removeEventListener('online', load); clearInterval(fallback); document.removeEventListener('visibilitychange', wake); clearInterval(iv) }
   }, [load])
 
   return { data, setData, load, unavailable, syncError }
@@ -125,7 +157,8 @@ export function actions(d: Data, setData: (fn: (d: Data) => Data) => void, reloa
   const clearOutbox = (tag: string) => sb.from('outbox').delete().eq('user_id', me.user_id).eq('tag', tag).is('sent_at', null)
   const patchMe = async (fields: Partial<Member>) => {
     setData((x) => ({ ...x, me: { ...x.me, ...fields } }))
-    await sb.from('members').update(fields).eq('user_id', me.user_id)
+    const { error } = await sb.from('members').update(fields).eq('user_id', me.user_id)
+    if (error) reload()
   }
   const mine = () => d.items.filter((i) => i.date === today && i.user_id === me.user_id)
 
@@ -151,10 +184,13 @@ export function actions(d: Data, setData: (fn: (d: Data) => Data) => void, reloa
     },
     async saveTask(input: TaskInput, id?: string) {
       if (id) {
-        await sb.from('tasks').update(input).eq('id', id)
+        const old = d.tasks.find(task => task.id === id)
+        const { error } = await sb.from('tasks').update({ ...input, ...(old?.title !== input.title && { catalog_id: null }) }).eq('id', id)
+        if (error) throw error
       } else {
         const { data: t } = await sb.from('tasks').insert({ ...input, household_id: hh.id }).select().single()
-        if (t) await fillPlan(sb, hh.id, today, [t.id])
+        if (!t) throw new Error('save')
+        await fillPlan(sb, hh.id, today, [t.id]).catch(() => reload())
         if (t && others.length && input.assignee !== me.user_id) {
           notifyOthers(tr('push.taskT', { name: me.name }), tr('push.taskB', { title: t.title, min: t.minutes }), 'task')
         }
@@ -191,7 +227,8 @@ export function actions(d: Data, setData: (fn: (d: Data) => Data) => void, reloa
     async addCatalog(list: CatalogTask[]) {
       if (!list.length) return
       const { data } = await sb.from('tasks').insert(list.map((t) => catalogRow(t, hh.id))).select('id')
-      if (data?.length) await fillPlan(sb, hh.id, today, data.map((r: { id: string }) => r.id))
+      if (!data) throw new Error('save')
+      if (data.length) await fillPlan(sb, hh.id, today, data.map((r: { id: string }) => r.id)).catch(() => reload())
       reload()
     },
     /** Nieuwe taak die je al gedaan hebt (uit "Al gedaan"). */
@@ -205,7 +242,8 @@ export function actions(d: Data, setData: (fn: (d: Data) => Data) => void, reloa
     },
     /** "Al gedaan": telt mee, vinkt af als hij die dag gepland stond, en schuift de volgende keer op. */
     async logDone(task: Task, at: Date, withUser: string | null, minutes?: number) {
-      await sb.rpc('log_done', { task: task.id, at: at.toISOString(), with_user: withUser, minutes: minutes ?? null })
+      const { error } = await sb.rpc('log_done', { task: task.id, at: at.toISOString(), with_user: withUser, minutes: minutes ?? null })
+      if (error) throw error
       reload()
     },
     /** High five voor een klus van je huisgenoot. */
@@ -228,7 +266,7 @@ export function actions(d: Data, setData: (fn: (d: Data) => Data) => void, reloa
     async snooze(reason: string, when: 'arrive' | number | 'tomorrow') {
       await clearOutbox('snooze')
       if (when === 'tomorrow') {
-        const t = new Date(addDays(today, 1) + 'T07:00:00')
+        const t = new Date(addDays(today, 1) + 'T00:00:00')
         return patchMe({ snooze_reason: reason, snooze_on_arrive: false, snooze_until: t.toISOString() })
       }
       const at = new Date(Date.now() + (when === 'arrive' ? 3 : when) * 3600_000)

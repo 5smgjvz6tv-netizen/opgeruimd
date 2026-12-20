@@ -1,40 +1,49 @@
-// Draait elke minuut (pg_cron) en direct na acties in de app.
-// Verstuurt geplande meldingen (timer, snooze, ruilverzoeken) en de reserve-herinnering op tijd.
 import { db, json, push, reminder } from '../_shared/push.ts'
-import { ensurePlan, localDate, TZ } from '../_shared/planner.ts'
+import { ensurePlan, localDate } from '../_shared/planner.ts'
 
-const clock = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false })
+async function batch<T>(rows: T[], work: (row: T) => Promise<void>) {
+  let failed = 0
+  for (let i = 0; i < rows.length; i += 8) {
+    const results = await Promise.allSettled(rows.slice(i, i + 8).map(work))
+    failed += results.filter(result => result.status === 'rejected').length
+  }
+  return failed
+}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return json({})
+  if (req.method !== 'POST') return json({}, 405)
+  const worker = req.headers.get('x-tidy-worker')
+  if (worker) {
+    const { data: ok } = await db.rpc('is_tidy_worker', { candidate: worker })
+    if (!ok) return json({}, 403)
+  } else {
+    const jwt = req.headers.get('authorization')?.match(/^Bearer (.+)$/i)?.[1]
+    if (!jwt || (await db.auth.getUser(jwt)).error) return json({}, 401)
+  }
   const { data: due, error } = await db.rpc('claim_outbox')
-  if (error) console.error(error)
-  for (const o of due ?? []) {
-    if (o.tag === 'snooze') {
-      // Snooze voorbij: stuur de herinnering mét het lijstje.
-      const { data: m } = await db.from('members').select('*').eq('user_id', o.user_id).single()
-      if (!m || (!m.snooze_until && !m.snooze_on_arrive)) continue // al afgehandeld (bijv. thuisgekomen)
-      const msg = await reminder(m, localDate(), 'snooze')
-      await db.from('members').update({ snooze_until: null, snooze_reason: null, snooze_on_arrive: false }).eq('user_id', o.user_id)
-      if (msg) await push(o.user_id, msg)
-    } else {
-      await push(o.user_id, { title: o.title, body: o.body, tag: o.tag })
+  if (error) return json({ ok: false }, 503)
+  const failed = await batch(due ?? [], async (o: Record<string, string>) => {
+    if (o.tag !== 'snooze') return push(o.user_id, { title: o.title, body: o.body, tag: o.tag })
+    const { data: m } = await db.from('members').select('*, households(timezone)').eq('user_id', o.user_id).single()
+    if (!m || (!m.snooze_until && !m.snooze_on_arrive)) return
+    const msg = await reminder(m, localDate(new Date(), m.households.timezone), 'snooze')
+    await db.from('members').update({ snooze_until: null, snooze_reason: null, snooze_on_arrive: false }).eq('user_id', o.user_id)
+    if (msg) await push(o.user_id, msg)
+  })
+  // Immediate client flushes should never scan all households.
+  if (!worker) return json({ ok: !failed, failed })
+  const { data, error: claimError } = await db.rpc('claim_reminders')
+  if (claimError) return json({ ok: false }, 503)
+  const errors = await batch(data ?? [], async (m: { user_id: string; household_id: string; today: string; timezone: string; name: string; lang: string }) => {
+    try {
+      await ensurePlan(db, m.household_id, m.today, m.timezone)
+      const msg = await reminder(m, m.today, 'time')
+      if (msg) await push(m.user_id, msg)
+    } catch (error) {
+      await db.from('members').update({ reminded_on: null }).eq('user_id', m.user_id).eq('reminded_on', m.today)
+      throw error
     }
-  }
-
-  // Reserve: niet thuisgekomen-signaal gehad? Dan op de ingestelde tijd.
-  const today = localDate()
-  const now = clock.format(new Date())
-  const { data: members } = await db.from('members').select('*').not('fallback_time', 'is', null)
-  let fallbacks = 0
-  for (const m of members ?? []) {
-    if (m.reminded_on === today || m.fallback_time.slice(0, 5) > now) continue
-    if (m.snooze_until && new Date(m.snooze_until) > new Date()) continue
-    if (m.snooze_on_arrive) continue
-    await db.from('members').update({ reminded_on: today }).eq('user_id', m.user_id)
-    await ensurePlan(db, m.household_id, today)
-    const msg = await reminder(m, today, 'time')
-    if (msg) { await push(m.user_id, msg); fallbacks++ }
-  }
-  return json({ ok: true, sent: (due ?? []).length, fallbacks })
+  })
+  return json({ ok: !failed && !errors, failed: failed + errors }, failed || errors ? 503 : 200)
 })
