@@ -5,3 +5,5 @@ supabase/.temp
 supabase/functions/deno.lock
 .vercel
 release/
+LocalGame/**/xcuserdata/
+LocalGame/build/

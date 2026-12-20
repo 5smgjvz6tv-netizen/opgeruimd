@@ -1,4 +1,6 @@
-# TidyRally
+# Huishoudgame
+
+**Zelfstandige iOS-versie** — open [LocalGame.xcodeproj](LocalGame/LocalGame.xcodeproj) in Xcode. Zie [SwiftUI en lokale meldingen](LocalGame/README.md). De naam is nog in overleg.
 
 Een huishoudgame voor jezelf of je huisgenoten. Bas helpt je met een dagelijkse opruimronde van ongeveer 15 minuten.
 
@@ -22,6 +24,6 @@ npm run dev
 3. `supabase functions deploy arrive tick --use-api`
 4. Zet de publieke waarden in `src/config.ts`
 
-## iOS en releasecontrole
+## Eerdere Capacitor-versie en webrelease
 
 Zie [het lanceringsrapport](LAUNCH.md) voor de wijzigingen, testgrenzen en volgorde van de backenduitrol. Gebruik Node 22 of nieuwer, npm ci en npm test. Met npm run ios bouw je de webapp en synchroniseer je de lokale bestanden en Capacitor-plug-ins. Open daarna ios/App/App.xcodeproj in Xcode. Archieven en distributiebestanden blijven lokaal in release/.

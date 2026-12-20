@@ -1,10 +1,11 @@
-# Werken aan TidyRally
+# Werken aan de huishoudgame
 
-TidyRally is een tweetalige huishoudgame voor mensen die moeilijk tijd vrijmaken voor opruimen. De dagelijkse ronde duurt standaard 15 minuten. Je kunt alleen spelen of met huisgenoten. Bas helpt je beginnen, reageert als je een klus afvinkt en houdt de verdeling speels. De planner verdeelt het werk. Gebruik deze keuzes als vertrekpunt wanneer je met de eigenaar over een wijziging praat.
+Dit is een tweetalige huishoudgame voor mensen die moeilijk tijd vrijmaken voor opruimen. De dagelijkse ronde duurt standaard 15 minuten. Je kunt alleen spelen of met huisgenoten. Bas helpt je beginnen, reageert als je een klus afvinkt en houdt de verdeling speels. De planner verdeelt het werk. Gebruik deze keuzes als vertrekpunt wanneer je met de eigenaar over een wijziging praat.
 
 ## Product en vormgeving
 
-- De internationale werknaam is **TidyRally** in beide talen (voorheen Opgeruimd). Behoud bestaande opslagkeys en productie-URL. Zie LAUNCH.md voor de actuele teststatus. HomeRun en andere namen waren brainstormopties.
+- De eigenaar heeft TidyRally afgewezen. De nieuwe internationale naam moet twee lettergrepen hebben. Wacht met hernoemen tot de eigenaar een optie kiest. De oude naam staat tijdelijk in de builds. Behoud bestaande opslagkeys en productie-URL.
+- De zelfstandige iPhone-versie staat in `LocalGame/LocalGame.xcodeproj`. Gebruik SwiftUI, lokale opslag en UserNotifications. Het spel moet zonder backend en zonder account werken. Het eerdere Capacitor-project onder `ios/` en de webapp blijven apart beschikbaar voor bestaande gebruikers. Zie `LocalGame/README.md` voor de verschillen en teststatus.
 - Bas is de vriendelijke wasbeer uit de groene wasmand. De eigenaar koos de 2,5D-versie ‘zacht rubber’. Houd de zachte oogtekening, glimlach en herkenbare wasmand. De eigenaar wees de oranje achtergrond en de eerdere zonnebrilachtige oogtekening af.
 - Het portret en de zwaai- en juichhoudingen staan in `public/bas-*.webp`. Het actuele beginschermicoon gebruikt de `bas-pine`-afbeeldingen. De verwijzingen in `index.html` en het manifest bepalen welke variant gebruikers zien. Oudere ontwerpen staan ook in de repo.
 - Apple Fitness is een referentie voor plaatsing, typografie, iconen en voortgang. De eigenaar wil korte teksten, duidelijke acties en een rustige mobiele interface. Gebruik Bas op momenten die er voor de speler toe doen. Respecteer verminderde beweging.

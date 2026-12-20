@@ -1,5 +1,7 @@
 # TidyRally · lanceringsrapport 20 december 2026
 
+> Dit rapport beschrijft de eerdere web- en Capacitor-build. De naam is afgewezen. Voor de zelfstandige SwiftUI-app geldt [dit overzicht](LocalGame/README.md).
+
 **Advies: eerst een besloten TestFlight-ronde na de backenduitrol.** De webapp is live en de iOS-build is lokaal ondertekend voor App Store-distributie. De nieuwe database- en serverfuncties zijn lokaal getest en nog niet uitgerold. Er is niets naar TestFlight of App Review gestuurd.
 
 ## Wat is aangepast
