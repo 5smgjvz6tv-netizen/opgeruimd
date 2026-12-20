@@ -4,7 +4,7 @@ import { HomeLayoutPicker, HousePortrait } from '../components/HomeLayoutPicker'
 import { LegalSheet, type LegalDoc } from '../components/LegalSheet'
 import { initialLayout, recommendRound, starterTasks, roomGroups, type CleanDepth } from '../lib/homeLayout'
 import { DayPicker, TimeSlider, Stepper } from '../components/Controls'
-import { Bas } from '../components/Bas'
+import { Milo } from '../components/Milo'
 import { Icon } from '../components/Icon'
 import { CATALOG, DEFAULT_ROOMS, catTitle } from '../lib/catalog'
 import { sb } from '../lib/data'
@@ -69,7 +69,7 @@ export function Onboard({ authed, userId, onDone }: { authed?: boolean; userId?:
         {step === 'welcome' && (
           <>
             <div className="welcome-intro">
-              <Bas className="welcome-mark" />
+              <Milo className="welcome-mark" />
               <h1>TidyRally</h1>
               <p className="ob-sub" style={{ marginTop: 0 }}>{t('app.tagline')}</p>
             </div>
@@ -134,7 +134,7 @@ export function Onboard({ authed, userId, onDone }: { authed?: boolean; userId?:
             {dr.path === 'new' && (
               <>
                 <div className="advice-banner">
-                  <Bas className="ref-avatar" />
+                  <Milo className="ref-avatar" />
                   <div>
                     <strong>{t(`ob.profile.${advice.profile}` as const)}</strong>
                     <p>{dr.size > 1
@@ -249,7 +249,7 @@ function Demo({ dr, onDone }: { dr: Draft; onDone: () => void }) {
   return (
     <>
       <div><h1 className="ob-title">{t('ob.demoTitle')}</h1><p className="ob-sub">{t('ob.demoSub')}</p></div>
-      <div className="coach" key={stage}><Bas className="ref-avatar" cheer={all || stage === 1} /><span><strong>Bas</strong>{coach}</span></div>
+      <div className="coach" key={stage}><Milo className="ref-avatar" cheer={all || stage === 1} /><span><strong>Milo</strong>{coach}</span></div>
       <section className={'card round' + (all ? ' all-done' : '')}>
         {all && <Confetti />}
         <div className="round-head">

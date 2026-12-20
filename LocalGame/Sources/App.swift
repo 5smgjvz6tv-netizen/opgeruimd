@@ -115,7 +115,7 @@ struct Welcome: View {
         ScrollView {
           VStack(spacing: 16) {
             art("bas-wave").resizable().scaledToFit().frame(height: 190)
-            Text(game.t("Hoi, ik ben Bas!", "Hi, I’m Bas!")).font(.largeTitle.bold())
+            Text(game.t("Hoi, ik ben Milo!", "Hi, I’m Milo!")).font(.largeTitle.bold())
             Text(
               game.t(
                 "Samen maken we van opruimen een spel.", "Let’s turn chores into a daily game.")

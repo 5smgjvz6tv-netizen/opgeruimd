@@ -124,7 +124,7 @@ export function badges(d: Data, userId: string, level = 1): Badge[] {
   return list.map((b) => ({ ...b, have: Math.min(b.have, b.need) }))
 }
 
-/** Adaptief voorstel van Bas na minstens 5 actieve dagen in de app. */
+/** Adaptief voorstel van Milo na minstens 5 actieve dagen in de app. */
 export function adaptiveRoundTip(d: Data): { kind: 'up' | 'down'; suggested: number; current: number } | null {
   const days = new Set(d.items.map((i) => i.date))
   if (days.size < 5) return null

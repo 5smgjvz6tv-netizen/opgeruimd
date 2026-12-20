@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { fillPlan, localDate, suggestExtras, weekday } from '../../supabase/functions/_shared/planner'
 import { SUPABASE_URL } from '../config'
 import { Ic } from '../components/Bits'
-import { Bas } from '../components/Bas'
+import { Milo } from '../components/Milo'
 import { Icon } from '../components/Icon'
 import { Arrive } from './Settings'
 import { sb, useApp } from '../lib/data'
@@ -78,7 +78,7 @@ function First({ onDone }: { onDone: (start: boolean) => void }) {
     <>
       <div><h1 className="ob-title">{t('tour.firstTitle')}</h1>
         <p className="ob-sub">{mine.length ? t('tour.firstSub', { n: mine.length, tasks: plural(mine.length), min: total, xp }) : t(ready ? 'today.restSub' : 'tour.preparing')}</p></div>
-      <div className="round-coach"><Bas /><span><b>Bas</b>{t(!mine.length && ready ? 'today.empty' : 'tour.basWelcome', { name: d.me.name })}</span></div>
+      <div className="round-coach"><Milo /><span><b>Milo</b>{t(!mine.length && ready ? 'today.empty' : 'tour.basWelcome', { name: d.me.name })}</span></div>
       <div className="list">
         {!ready && !mine.length && <div className="row"><div className="skeleton grow" /></div>}
         {mine.map((i) => {

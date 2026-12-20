@@ -88,6 +88,7 @@ final class LocalTests: XCTestCase {
         $0.repeats && $0.dateComponents.hour == 18 && $0.dateComponents.minute == 30
       })
     XCTAssertEqual(requests.count, 7)
+    XCTAssertTrue(requests.allSatisfy { $0.content.title == "Milo" })
     g.reminder = false
     XCTAssertEqual(Schedule(g).requests(now: now.addingTimeInterval(901)).count, 1)
     XCTAssertTrue(Schedule(g).requests(now: now.addingTimeInterval(3601)).isEmpty)

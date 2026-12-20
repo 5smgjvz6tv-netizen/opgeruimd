@@ -2,7 +2,7 @@
 
 **Zelfstandige iOS-versie** — open [LocalGame.xcodeproj](LocalGame/LocalGame.xcodeproj) in Xcode. Zie [SwiftUI en lokale meldingen](LocalGame/README.md). De naam is nog in overleg.
 
-Een huishoudgame voor jezelf of je huisgenoten. Bas helpt je met een dagelijkse opruimronde van ongeveer 15 minuten.
+Een huishoudgame voor jezelf of je huisgenoten. Milo helpt je met een dagelijkse opruimronde van ongeveer 15 minuten.
 
 De productkeuzes, vormgeving, codekaart en open verificatiepunten staan in [de projectcontext](AGENTS.md).
 

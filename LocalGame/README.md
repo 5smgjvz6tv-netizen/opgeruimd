@@ -6,7 +6,7 @@ De tijdelijke app-ID `com.tidyrally.local` houdt de spelgegevens gescheiden van 
 
 ## Werking
 
-- Bas, Nederlandse en Engelse onboarding, persoonlijke starterstaken, één tot vier woonlagen, rustdagen en standaard een kwartier per speler.
+- Milo, Nederlandse en Engelse onboarding, persoonlijke starterstaken, één tot vier woonlagen, rustdagen en standaard een kwartier per speler.
 - Eén huishouden met één tot acht spelers die dit toestel delen. Spelers wisselen via Vandaag. Het toestel heeft één lopende timer en één herinneringsschema voor het huishouden.
 - Lokale dagplanning op basis van taakduur, herhaling, vaste toewijzing en verdeling van recente XP. Dagwissels worden op het toestel verwerkt bij terugkeer en tijdens gebruik.
 - Alle 107 bibliotheektaken zijn ingebouwd. Taken zijn doorzoekbaar in beide talen. Eigen taken, vaste dagen, intervallen, extra taken, uitstel, overdracht en het ongedaan maken van afvinken worden ondersteund.

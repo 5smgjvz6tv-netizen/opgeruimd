@@ -4,7 +4,7 @@ import { t } from '../lib/i18n'
 
 const art = (pose: string) => import.meta.env.BASE_URL + 'bas-' + pose + '.webp'
 
-export function Bas({ cheer = false, className = '' }: { cheer?: boolean; className?: string }) {
+export function Milo({ cheer = false, className = '' }: { cheer?: boolean; className?: string }) {
   const [tapCount, setTapCount] = useState(0)
   const [react, setReact] = useState<'cheer' | 'wave' | null>(null)
   const timer = useRef<number | null>(null)
@@ -25,7 +25,7 @@ export function Bas({ cheer = false, className = '' }: { cheer?: boolean; classN
   const stateClass = react === 'cheer' ? 'cheering tapped' : react === 'wave' ? 'waving tapped' : cheer ? 'cheering' : 'waving'
 
   return (
-    <button type="button" onClick={poke} aria-label="Bas"
+    <button type="button" onClick={poke} aria-label="Milo"
       className={`bas-pose ${stateClass} ${className}`}>
       <img key={`${isCheering}-${tapCount}`} src={art(isCheering ? 'cheer' : 'wave')} alt="" />
       {!isCheering && <img className="wave-in" src={art('wave-in')} alt="" />}
@@ -69,7 +69,7 @@ export function RoundCoach({ done, total, nextTask, name = '', isBonus = false, 
           ? t(MID_KEYS[done % MID_KEYS.length], { name, task })
           : t('bas.start', { task })
   return <div className={'round-coach' + (complete || extraDone > 0 ? ' celebrating' : '')}>
-    <Bas key={done} cheer={cheering || complete || isBonus || extraDone > 0} />
-    <span aria-live="polite"><b>Bas</b>{line}</span>
+    <Milo key={done} cheer={cheering || complete || isBonus || extraDone > 0} />
+    <span aria-live="polite"><b>Milo</b>{line}</span>
   </div>
 }

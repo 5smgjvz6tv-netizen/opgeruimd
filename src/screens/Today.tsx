@@ -2,7 +2,7 @@ import { native, shareFile } from '../lib/native'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { addDays, localDate, suggestExtras, weekday } from '../../supabase/functions/_shared/planner'
 import { Avatar, Check, Chips, Confetti, Ic, Ring, XpBar } from '../components/Bits'
-import { Bas, RoundCoach } from '../components/Bas'
+import { Milo, RoundCoach } from '../components/Milo'
 import { Icon } from '../components/Icon'
 import { Sheet } from '../components/Sheet'
 import { SnoozeSheet } from '../components/SnoozeSheet'
@@ -381,7 +381,7 @@ export function Today({ goSettings, goProgress, onLog, onAdd }: { goSettings: ()
           <div className="advice-banner" style={{ padding: 0, background: 'transparent' }}>
             <img className="ref-avatar" src={import.meta.env.BASE_URL + 'bas-rubber.webp'} alt="" />
             <div>
-              <strong>Bas</strong>
+              <strong>Milo</strong>
               <p>{t(adapt.kind === 'up' ? 'today.adaptUp' : 'today.adaptDown', { min: adapt.suggested })}</p>
             </div>
           </div>
@@ -442,8 +442,8 @@ export function Today({ goSettings, goProgress, onLog, onAdd }: { goSettings: ()
       {d.solo && doneItems.length > 0 && (
         <div className="card pad">
           <div className="round-coach" style={{ margin: 0 }}>
-            <Bas cheer />
-            <span><b>Bas</b>{allDone ? t('today.basCreditDone', { name: me.name, min: timedMinutes > 0 ? timedMinutes : doneMin }) : t('today.basCredit1', { name: me.name })}</span>
+            <Milo cheer />
+            <span><b>Milo</b>{allDone ? t('today.basCreditDone', { name: me.name, min: timedMinutes > 0 ? timedMinutes : doneMin }) : t('today.basCredit1', { name: me.name })}</span>
           </div>
         </div>
       )}
@@ -593,7 +593,7 @@ function ItemMenu({ item, onClose }: { item: PlanItem | null; onClose: () => voi
   )
 }
 
-/** Bas vraagt na een afgevinkte taak wanneer je die normaal doet en onthoudt dat ritme voor het huishouden. */
+/** Milo vraagt na een afgevinkte taak wanneer je die normaal doet en onthoudt dat ritme voor het huishouden. */
 function LearnRoutineSheet({ task, onClose }: { task: Task | null; onClose: () => void }) {
   const { d, act } = useApp()
   const todayWd = weekday(localDate())
@@ -624,8 +624,8 @@ function LearnRoutineSheet({ task, onClose }: { task: Task | null; onClose: () =
       {task && (
         <>
           <div className="round-coach" style={{ margin: 0 }}>
-            <Bas cheer />
-            <span><b>Bas</b>{t('learn.ask', { task: taskTitle(task) })}</span>
+            <Milo cheer />
+            <span><b>Milo</b>{t('learn.ask', { task: taskTitle(task) })}</span>
           </div>
           {!pickDays ? (
             <div className="list">

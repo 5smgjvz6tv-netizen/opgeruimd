@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { localDate } from '../../supabase/functions/_shared/planner'
 import { hasChecks, recordCheck, savedRound } from '../lib/offlineRound'
-import { RoundCoach } from '../components/Bas'
+import { RoundCoach } from '../components/Milo'
 import { Check, Ring } from '../components/Bits'
 import { t } from '../lib/i18n'
 

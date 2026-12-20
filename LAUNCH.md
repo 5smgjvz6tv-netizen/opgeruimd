@@ -10,10 +10,10 @@
 
 1. Eén internationale naam voor beide talen, TidyRally. De interne opslagcodes en het webadres blijven behouden voor bestaande gebruikers.
 2. De titel, het manifest, de iPhone-snelkoppeling en de standaardtekst bij webmeldingen gebruiken de nieuwe naam.
-3. De Engelse begroeting legt meteen uit wie Bas is en wat je gaat doen.
+3. De Engelse begroeting legt meteen uit wie Milo is en wat je gaat doen.
 4. De uitleg over alleen en samen spelen is korter.
 5. De teksten over rondelengte, rustdagen en herinneringen sluiten beter aan bij de gekozen instellingen.
-6. Bas reageert in natuurlijker Engels op voortgang, bonustaken en voltooide rondes.
+6. Milo reageert in natuurlijker Engels op voortgang, bonustaken en voltooide rondes.
 7. Teksten over offline gebruik en toestemming voor meldingen zijn gecorrigeerd.
 8. De accountstap legt uit wat er op andere apparaten beschikbaar blijft.
 9. Engelse zoekwoorden helpen bij het raden van ruimte en duur van eigen taken.
@@ -44,7 +44,7 @@
 
 ### iOS
 
-31. Een Capacitor-project met meegeleverde webbestanden, de bestaande Bas-afbeelding, een eigen startsymbool en een opstartscherm.
+31. Een Capacitor-project met meegeleverde webbestanden, de bestaande Milo-afbeelding, een eigen startsymbool en een opstartscherm.
 32. Nederlands en Engels geregistreerd in iOS. In de geïnstalleerde app vervallen de instructies voor Safari-installatie.
 33. Lokale meldingen voor rondetimers, inclusief aanpassing en annulering bij synchronisatie.
 34. Dagelijkse herinneringen op apparaattijd worden 28 dagen vooruit gepland en bij appgebruik aangevuld. Rustdagen worden overgeslagen.
@@ -114,11 +114,11 @@
 **EN · TidyRally**
 *Daily chores, shared fairly*
 
-Meet Bas, your tidy-up buddy. Tell him about your home and pick a time that works for you. Start with a 15-minute round, tick off chores and earn XP as you go. Play solo or invite the people you live with to share the work. Taking a day off? Choose your rest days and come back when you’re ready. You can tick off a saved round offline and sync it later.
+Meet Milo, your tidy-up buddy. Tell him about your home and pick a time that works for you. Start with a 15-minute round, tick off chores and earn XP as you go. Play solo or invite the people you live with to share the work. Taking a day off? Choose your rest days and come back when you’re ready. You can tick off a saved round offline and sync it later.
 
 **NL · TidyRally**
 *Samen het huis op orde*
 
-Maak kennis met Bas, je opruimmaatje. Vertel hoe je woont en kies een moment dat bij je past. Begin met een ronde van 15 minuten, vink klusjes af en verdien XP. Speel alleen of nodig je huisgenoten uit om het werk eerlijk te verdelen. Kies zelf je rustdagen. Ook zonder verbinding kun je een opgeslagen ronde afvinken. Zodra je weer online bent, werkt de app je voortgang bij.
+Maak kennis met Milo, je opruimmaatje. Vertel hoe je woont en kies een moment dat bij je past. Begin met een ronde van 15 minuten, vink klusjes af en verdien XP. Speel alleen of nodig je huisgenoten uit om het werk eerlijk te verdelen. Kies zelf je rustdagen. Ook zonder verbinding kun je een opgeslagen ronde afvinken. Zodra je weer online bent, werkt de app je voortgang bij.
 
 De laatste controle voor indiening volgt de [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/), [SDK-eisen](https://developer.apple.com/support/upcoming-requirements/) en [privacyvragen van Apple](https://developer.apple.com/app-store/app-privacy-details/).

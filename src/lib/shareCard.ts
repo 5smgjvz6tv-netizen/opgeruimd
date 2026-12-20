@@ -85,7 +85,7 @@ export async function renderShareCard(input: ShareCardInput): Promise<Blob | nul
   ctx.textBaseline = 'middle'
   ctx.fillText(dateText, W / 2, 95)
 
-  // 3. Juichende Bas + gesloten voortgangsring
+  // 3. Juichende Milo + gesloten voortgangsring
   ctx.beginPath()
   ctx.arc(W / 2, 285, 134, 0, Math.PI * 2)
   ctx.fillStyle = 'rgba(16, 26, 20, 0.55)'

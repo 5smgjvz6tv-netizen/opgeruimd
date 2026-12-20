@@ -39,7 +39,7 @@ struct Schedule: Equatable {
       -> UNNotificationRequest
     {
       let content = UNMutableNotificationContent()
-      content.title = "Bas"
+      content.title = "Milo"
       content.body = text
       content.sound = .default
       return UNNotificationRequest(identifier: id, content: content, trigger: trigger)

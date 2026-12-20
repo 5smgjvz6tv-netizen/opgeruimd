@@ -22,7 +22,7 @@ self.addEventListener('fetch', event => {
 self.addEventListener('push', (e) => {
   let d = {}
   try { d = e.data ? e.data.json() : {} } catch { d = { body: e.data?.text() } }
-  const title = d.tag === 'reminder' ? 'Bas · ' + (d.title || 'TidyRally') : d.title || 'TidyRally'
+  const title = d.tag === 'reminder' ? 'Milo · ' + (d.title || 'TidyRally') : d.title || 'TidyRally'
   e.waitUntil(self.registration.showNotification(title, {
     body: d.body || '',
     tag: d.tag,
