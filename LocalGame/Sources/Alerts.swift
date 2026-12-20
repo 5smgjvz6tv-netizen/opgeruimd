@@ -31,7 +31,7 @@ struct Schedule: Equatable {
       ? (0..<7).filter { !game.rest.contains($0) }.map { ($0 + 1) % 7 + 1 } : []
     hour = game.hour
     minute = game.minute
-    timer = game.timer
+    timer = game.timerNotices == false ? nil : game.timer
     snooze = game.snooze
   }
   func requests(now: Date = Date()) -> [UNNotificationRequest] {

@@ -4,22 +4,65 @@ Open `LocalGame.xcodeproj` in Xcode, kies het schema **LocalGame** en een iPhone
 
 De tijdelijke app-ID `com.tidyrally.local` houdt de spelgegevens gescheiden van het eerdere project. De uiteindelijke winkelnaam en distributie-ID moeten bij de keuze van de naam worden vastgesteld. Het oudere IPA-bestand van Capacitor bevat deze Swift-versie niet.
 
-## Werking
+## Wijzigingen in de zelfstandige versie
 
-- Milo, Nederlandse en Engelse onboarding, persoonlijke starterstaken, één tot vier woonlagen, rustdagen en standaard een kwartier per speler.
-- Eén huishouden met één tot acht spelers die dit toestel delen. Spelers wisselen via Vandaag. Het toestel heeft één lopende timer en één herinneringsschema voor het huishouden.
-- Lokale dagplanning op basis van taakduur, herhaling, vaste toewijzing en verdeling van recente XP. Dagwissels worden op het toestel verwerkt bij terugkeer en tijdens gebruik.
-- Alle 107 bibliotheektaken zijn ingebouwd. Taken zijn doorzoekbaar in beide talen. Eigen taken, vaste dagen, intervallen, extra taken, uitstel, overdracht en het ongedaan maken van afvinken worden ondersteund.
-- Voortgang, XP, niveaus en rondes op rij blijven in een lokaal JSON-bestand in Application Support. Via Instellingen kan de speler het hele huishouden exporteren of wissen. Een export bevat de namen en taken van alle spelers.
-- Iedere gekozen speeldag heeft één terugkerende iOS-melding. De timer en het eenmalige seintje over een uur voegen elk hoogstens één melding toe. Er zijn dus maximaal negen geplande meldingen per installatie. De vaste herinnering blijft ook op een al afgeronde speeldag ingepland. Toestemming, Focus en iOS bepalen of een melding verschijnt.
-- De app verstuurt zelf geen gegevens over het netwerk. Delen via het iOS-deelmenu en de normale back-upinstellingen van de gebruiker staan daar los van.
+1. Oefenronde zonder invloed op de score.
+2. Advies over rondeduur op basis van huis en huishouden.
+3. Bewerkbare indeling met één tot vier woonlagen.
+4. Handmatige kamerkeuzes blijven bewaard bij tijdelijk minder verdiepingen.
+5. Persoonlijke starterstaken houden rekening met schoonmaakhulp en schoonmaakniveau.
+6. Het huis achteraf wijzigen zonder bestaande taken te wissen.
+7. Instelbare profielkleuren.
+8. Afzonderlijke instellingen voor geluid en trillingen.
+9. Meerdere bibliotheektaken tegelijk toevoegen.
+10. Filters op weekdag en achterstallige taken.
+11. Een datum voor eenmalige taken.
+12. Een dagdeel per taak.
+13. Vroeg uitgevoerde weektaken tellen mee voor de geplande dag.
+14. Eerdere klussen registreren met hun werkelijke duur.
+15. Samen uitgevoerde klussen leveren beide spelers XP op.
+16. Hulp vragen, verzoeken accepteren of afwijzen.
+17. Een high five geven voor afgerond werk.
+18. Timer pauzeren en hervatten.
+19. Timerbericht afzonderlijk aan- en uitzetten.
+20. Herinnering uitstellen met een reden.
+21. Thuiskomst via de actie **Arrive home** in een persoonlijke automatisering in Opdrachten.
+22. Testmelding vanuit de instellingen.
+23. Zes wisselende weekuitdagingen.
+24. Zeven individuele en twee gezamenlijke badges.
+25. Kalender van de afgelopen vier weken.
+26. Weekscores en voortgang per kamer.
+27. Niveautitels in het Nederlands en Engels.
+28. Advies om de rondeduur aan te passen aan de voortgang.
+29. Deelbare PNG met spelresultaten.
+30. Hulp, privacy en contact in Instellingen.
+31. Lokale JSON-back-up herstellen met controle van onder meer spelers en taakgegevens.
+32. Een persoonlijke webexport inlezen met woning, taken en beschikbare geschiedenis. Nieuwe webexports bevatten het spelers-ID om geholpen en overgenomen taken te onderscheiden.
+33. Afzonderlijke toegang tot het bestaande webaccount via de ingebouwde Safari-weergave.
+34. Optioneel een huishouden delen via een zelf gekozen map in Bestanden.
+35. Wijzigingen per taak en dag samenvoegen, inclusief verwijderingen.
 
-## Verschillen met de webapp
+## Gegevens en grenzen
 
-Geen import uit Supabase of herstel van een JSON-export, geen automatische synchronisatie of sociale push tussen telefoons. Een handmatig ingedeeld huis uit de webapp wordt niet overgenomen. Ook de thuiskomstautomatisering, weekuitdagingen, uitgebreide badges, het registreren van eerdere klussen en de PNG-deelkaart ontbreken in deze versie. Delen gebruikt tekst. Wie de app verwijdert kan de lokale voortgang kwijtraken.
+Het spel werkt lokaal zonder account of eigen server. Eén tot acht spelers kunnen hetzelfde toestel gebruiken. Er is één actieve speler, timer en herinneringsschema per toestel. De 107 taken en teksten zitten in de app. Werk de kopie vanuit de repository bij met `npx tsx scripts/local-catalog.ts`. Na veranderingen aan de projectstructuur kan XcodeGen het project opnieuw genereren met `cd LocalGame && xcodegen generate`.
 
-## Controles
+De iPhone plant maximaal zeven terugkerende speeldagen plus een timer en een uitgesteld bericht via UserNotifications. De vaste herinnering blijft ook op een afgeronde dag ingepland. Toestemming, Focus en iOS bepalen of een melding verschijnt. Er is geen achtergrondpush van andere spelers.
 
-Zeven XCTest-tests via ⌘U. Deze dekken de catalogus, gepersonaliseerde starterstaken, verdeling, XP en lokale opslag, rustdagen en uitstel, eenmalige taken en terugkerende en tijdelijke notificatieverzoeken. Op iOS 18.2 in de simulator zijn onboarding, afvinken en behoud na opnieuw openen gecontroleerd. De releasebuild voor een generiek iOS-toestel is geslaagd. Test de daadwerkelijke bezorging bij een vergrendelde fysieke iPhone, geweigerde toestemming, zomer- en wintertijd en Focus nog voor publicatie.
+Maak voor het koppelen een export. Kies een lege iCloud Drive-map via Instellingen, deel die in Bestanden met bewerkrechten en laat de andere spelers diezelfde map kiezen. Voeg spelers op één toestel toe en kies op elk toestel je eigen profiel. De app controleert de map tijdens gebruik elke 15 seconden en bij terugkeer. De bestandsdienst bepaalt hoe snel wijzigingen aankomen. Elke deelnemer kan de namen, taken en geschiedenis lezen én aanpassen. Ontkoppelen of lokaal wissen laat de bestanden en toegangsrechten in Bestanden bestaan.
 
-Om na aanpassingen aan de webcatalogus de lokale kopie bij te werken, gebruik je vanuit de repository `npx tsx scripts/local-catalog.ts`. Na veranderingen aan de projectstructuur kan XcodeGen het project opnieuw genereren met `cd LocalGame && xcodegen generate`.
+Bij gelijktijdige wijzigingen aan dezelfde dagtaak wint het laatste tijdstempel van de apparaten. Huisinstellingen en spelerslijst vormen samen één record. Bij twee gelijktijdige wijzigingen daaraan kan een wijziging verloren gaan. De taal, actieve speler, timer en meldingskeuzes blijven lokaal. De map is experimenteel tot het testen met twee fysieke iPhones is afgerond.
+
+Webimport vervangt na bevestiging het lokale spel door één profiel. Het is geen doorlopende synchronisatie met Supabase. Historische webexports zonder spelers-ID kunnen overgenomen taken onjuist meetellen. De webapp blijft nodig voor bestaande webaccounts, uitnodigingscodes en accountbeheer. De webapp heeft haar eigen backend en meldingsinstellingen.
+
+## Controles op 20 december 2026
+
+- Alle 15 XCTest-tests slaagden op iOS 18.2. Ze dekken de catalogus, starterstaken, taakverdeling, XP, opslag, rustdagen, uitstel, eenmalige taken, meldingsverzoeken, hulp, high fives, ongedaan maken, weekplanning, woonlagen, herstel, voorbeeldimport, samenvoegen van twee lokale bestanden en verwijderingen.
+- In de simulator behield het bestaande profiel na heropenen 1 van 3 taken en 4 XP. De Engelse voortgangspagina toonde het niveau, de weekuitdaging en kalender.
+- De Release-build voor een generiek iOS-apparaat slaagde. De webbuild en alle 17 webtests slaagden.
+
+## Voor publicatie en groei
+
+- Test mapdeling met twee Apple-accounts, offline bewerkingen, intrekken van toegang, volle iCloud-opslag, tijdzones, herstart en gelijktijdig afvinken. Controleer herstel met een echte webexport.
+- Test Opdrachten, geweigerde toestemming, vergrendeld scherm, Focus en zomer- en wintertijd op een fysieke iPhone. Controleer VoiceOver, grote tekst en de Nederlandse en Engelse winkelteksten.
+- Duizend onafhankelijke installaties delen geen planningsserver. Meet wel batterijverbruik, geheugengebruik en de kosten van het telkens lezen van alle geschiedenisbestanden bij langdurig gebruik. De importgrens is 25 MB per bestand. Test de afzonderlijke webbackend onder belasting voordat je capaciteit toezegt.
+- Kies een onderscheidende winkelnaam, controleer merken, stel de distributie-ID vast en controleer App Store-privacy, screenshots, ondertekening en TestFlight. Er is geen App Store-inzending gedaan.

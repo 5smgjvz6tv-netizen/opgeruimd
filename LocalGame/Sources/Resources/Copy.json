@@ -1,0 +1,282 @@
+{
+  "room.tuin": [
+    "Tuin",
+    "Garden"
+  ],
+  "room.balkon": [
+    "Balkon",
+    "Balcony"
+  ],
+  "bas.start": [
+    "Zullen we beginnen met {task}?",
+    "First up: {task}. Ready?"
+  ],
+  "bas.cheer": [
+    "Lekker bezig! Nog eentje?",
+    "Nice work! Up for one more?"
+  ],
+  "bas.mid1": [
+    "Lekker op dreef, {name}! Ga zo door — volgende: {task}.",
+    "You’re on a roll, {name}! Next up: {task}."
+  ],
+  "bas.mid2": [
+    "Goed bezig {name}, die zit er al op! Pakken we nu {task}?",
+    "Nice work, {name}! Next up: {task}."
+  ],
+  "bas.mid3": [
+    "Heerlijk tempo, {name}. Nog even {task} meepakken!",
+    "Keep it up, {name}! Next on your list: {task}."
+  ],
+  "bas.bonus1": [
+    "Lekker bezig {name}, zelfs bonustaken erbij! Nu nog even {task} — je gaat als een speer.",
+    "Bonus time, {name}! Next up: {task}."
+  ],
+  "bas.bonus2": [
+    "Wauw {name}, extra meters maken! Ga zo door met {task}.",
+    "A little extra, {name}? Try this: {task}."
+  ],
+  "bas.bonus3": [
+    "Niet te stoppen vandaag, {name}! Nog even {task} en dan lekker relaxen.",
+    "Still going, {name}? Here’s a bonus: {task}."
+  ],
+  "bas.finish": [
+    "Alles af! Tijd voor een welverdiende pauze.",
+    "All done! Time for a well-earned break."
+  ],
+  "bas.finish1": [
+    "Bam {name}, alles afgevinkt! Jouw huis ligt er weer fris bij — ga lekker chillen, dit heb je verdiend.",
+    "That’s everything, {name}! Enjoy your break."
+  ],
+  "bas.finish2": [
+    "Let’s go {name}! Hele ronde in de pocket (+{xp} XP). Tijd om met een goed gevoel op de bank te ploffen!",
+    "Round complete, {name}! You earned {xp} XP. Time to relax."
+  ],
+  "bas.finish3": [
+    "Trots op jou, {name}! Weer een dag afgevinkt en je streak loopt lekker door. Geniet van je dag!",
+    "Proud of you, {name}! Another day locked in and your streak keeps rolling."
+  ],
+  "bas.finishExtra1": [
+    "Hats off {name}!! Niet alleen je ronde af, maar óók {extra} extra klus(sen) gepakt (+{xp} XP). Ik ben echt trots op je!",
+    "Great work, {name}! Round complete, plus {extra} extra. You earned {xp} XP!"
+  ],
+  "bas.finishExtra2": [
+    "Wat een topper ben jij vandaag, {name}! Hele ronde + {extra} bonus afgevinkt. Plof lekker op de bank, dit heb je dubbel verdiend!",
+    "You’re on fire today, {name}! Full round + {extra} extra done. Kick back — you totally earned it!"
+  ],
+  "bas.extraProps": [
+    "Dikke props, {name}! Je doet zelfs extra dingen vandaag — ik sta altijd aan jouw kant. Let’s go!",
+    "You went a step further today, {name}. Nice work!"
+  ],
+  "room.keuken": [
+    "Keuken",
+    "Kitchen"
+  ],
+  "room.woonkamer": [
+    "Woonkamer",
+    "Living room"
+  ],
+  "room.badkamer": [
+    "Badkamer",
+    "Bathroom"
+  ],
+  "room.slaapkamer": [
+    "Slaapkamer",
+    "Bedroom"
+  ],
+  "room.zolder": [
+    "Zolder",
+    "Attic"
+  ],
+  "room.was": [
+    "Washok",
+    "Laundry room"
+  ],
+  "room.toilet": [
+    "Toilet",
+    "Toilet"
+  ],
+  "room.boven": [
+    "Boven",
+    "Upstairs"
+  ],
+  "room.beneden": [
+    "Beneden",
+    "Downstairs"
+  ],
+  "room.hal": [
+    "Hal en trap",
+    "Hall and stairs"
+  ],
+  "room.werkkamer": [
+    "Werkkamer",
+    "Study"
+  ],
+  "room.kinderkamer": [
+    "Kinderkamer",
+    "Kids’ room"
+  ],
+  "room.huisdier": [
+    "Huisdier",
+    "Pets"
+  ],
+  "room.buiten": [
+    "Tuin en balkon",
+    "Garden and balcony"
+  ],
+  "room.auto": [
+    "Auto en fiets",
+    "Car and bike"
+  ],
+  "room.overig": [
+    "Overig",
+    "Other"
+  ],
+  "level.titles": [
+    "Starter,Opruimer,Kruimeljager,Stofbestrijder,Wasmeester,Glansexpert,Huismeester,Ordelegende,Opruimkampioen,Grootmeester",
+    "Starter,Tidier,Crumb Hunter,Dust Buster,Laundry Pro,Shine Expert,House Master,Order Legend,Tidy Champion,Grandmaster"
+  ],
+  "snooze.r.gym": [
+    "Sporten",
+    "Workout"
+  ],
+  "snooze.r.shop": [
+    "Boodschappen",
+    "Groceries"
+  ],
+  "snooze.r.cook": [
+    "Koken",
+    "Cooking"
+  ],
+  "snooze.r.guests": [
+    "Bezoek",
+    "Guests"
+  ],
+  "snooze.r.work": [
+    "Werk",
+    "Work"
+  ],
+  "snooze.r.tired": [
+    "Moe",
+    "Tired"
+  ],
+  "ch.bath": [
+    "Badkamerweek",
+    "Bathroom week"
+  ],
+  "ch.bathSub": [
+    "Doe 3 taken in badkamer of toilet",
+    "Do 3 bathroom or toilet tasks"
+  ],
+  "ch.ring": [
+    "Vijf ringen",
+    "Five rings"
+  ],
+  "ch.ringSub": [
+    "Maak 5 dagen je opruimronde af",
+    "Complete your round on 5 days"
+  ],
+  "ch.heavy": [
+    "Zwaargewicht",
+    "Heavyweight"
+  ],
+  "ch.heavySub": [
+    "Doe 3 zware taken",
+    "Do 3 heavy tasks"
+  ],
+  "ch.kitchen": [
+    "Keukenweek",
+    "Kitchen week"
+  ],
+  "ch.kitchenSub": [
+    "Doe 5 keukentaken",
+    "Do 5 kitchen tasks"
+  ],
+  "ch.bonus": [
+    "Bonusjager",
+    "Bonus hunter"
+  ],
+  "ch.bonusSub": [
+    "Doe 3 bonustaken of log 3 klussen",
+    "Do 3 bonus tasks or log 3 chores"
+  ],
+  "ch.hour": [
+    "Uurtje",
+    "Power hour"
+  ],
+  "ch.hourSub": [
+    "Ruim deze week 60 minuten op",
+    "Tidy 60 minutes this week"
+  ],
+  "b.first": [
+    "Eerste klus",
+    "First chore"
+  ],
+  "b.firstSub": [
+    "Je eerste taak afgevinkt",
+    "Checked off your first task"
+  ],
+  "b.week": [
+    "Volle week",
+    "Full week"
+  ],
+  "b.weekSub": [
+    "7 dagen op rij iets gedaan",
+    "Something done 7 days in a row"
+  ],
+  "b.heavy": [
+    "Zware klusser",
+    "Heavy lifter"
+  ],
+  "b.heavySub": [
+    "5 zware taken",
+    "5 heavy tasks"
+  ],
+  "b.laundry": [
+    "Wasmeester",
+    "Laundry pro"
+  ],
+  "b.laundrySub": [
+    "10 keer de was",
+    "10 loads of laundry"
+  ],
+  "b.self": [
+    "Eigen initiatief",
+    "Self-starter"
+  ],
+  "b.selfSub": [
+    "5 bonustaken of gelogd",
+    "5 bonus or logged tasks"
+  ],
+  "b.team": [
+    "Teamspeler",
+    "Team player"
+  ],
+  "b.teamSub": [
+    "5 klussen samen",
+    "5 chores together"
+  ],
+  "b.hour": [
+    "Uurtje",
+    "Power hour"
+  ],
+  "b.hourSub": [
+    "60 min in één week",
+    "60 min in one week"
+  ],
+  "b.kudos": [
+    "Gewaardeerd",
+    "Appreciated"
+  ],
+  "b.kudosSub": [
+    "5 high fives gekregen",
+    "5 high fives received"
+  ],
+  "b.level5": [
+    "Huismeester",
+    "House master"
+  ],
+  "b.level5Sub": [
+    "Niveau 5 bereikt",
+    "Reached level 5"
+  ]
+}

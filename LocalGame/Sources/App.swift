@@ -15,6 +15,7 @@ func art(_ name: String) -> Image {
 struct HouseholdApp: App {
   @UIApplicationDelegateAdaptor(Delegate.self) var delegate
   @Environment(\.scenePhase) var phase
+  @StateObject private var folderSync = FolderSync()
   @StateObject private var alerts = Alerts()
   @State private var game = Game()
   @State private var loaded = false
@@ -31,7 +32,7 @@ struct HouseholdApp: App {
           Dashboard(game: $game)
         }
       }
-      .environmentObject(alerts)
+      .environmentObject(alerts).environmentObject(folderSync)
       .environment(\.locale, Locale(identifier: game.dutch ? "nl_NL" : "en_GB"))
       .tint(pine)
       .onAppear { if !loaded { load() } }
@@ -39,6 +40,7 @@ struct HouseholdApp: App {
         if loaded && value == .active {
           game.refresh()
           sync()
+          syncFolder()
         }
       }
       .onChange(of: game) { value in
@@ -47,7 +49,10 @@ struct HouseholdApp: App {
       }
       .onChange(of: Schedule(game)) { _ in if loaded { sync() } }
       .onReceive(Timer.publish(every: 15, on: .main, in: .common).autoconnect()) { now in
-        if loaded { game.refresh(now) }
+        if loaded {
+          game.refresh(now)
+          syncFolder()
+        }
       }
       .alert(game.t("Opslag niet beschikbaar", "Storage unavailable"), isPresented: $issue) {
         Button(game.t("Opnieuw proberen", "Retry")) {
@@ -59,6 +64,11 @@ struct HouseholdApp: App {
             "Controleer je vrije ruimte en ontgrendel je iPhone.",
             "Check available storage and unlock your iPhone."))
       }
+    }
+  }
+  func syncFolder() {
+    if phase == .active && game.started && folderSync.linked {
+      Task { await folderSync.sync($game) }
     }
   }
   func load() {
@@ -73,7 +83,14 @@ struct HouseholdApp: App {
       sync()
     } catch { issue = true }
   }
-  func sync() { Task { await alerts.update(Schedule(game)) } }
+  func sync() {
+    let receipt = Self.file.deletingLastPathComponent().appendingPathComponent("arrival")
+    if let key = try? String(contentsOf: receipt, encoding: .utf8) {
+      if key == game.stamp(Date()) && game.onArrival == true { game.clearSnooze() }
+      try? FileManager.default.removeItem(at: receipt)
+    }
+    Task { await alerts.update(Schedule(game)) }
+  }
 }
 
 struct ActionLabel: View {
@@ -88,6 +105,9 @@ struct ActionLabel: View {
 struct Welcome: View {
   @Binding var game: Game
   @State private var step = 0
+  @State private var practice = false
+  @State private var web = false
+  @State private var restoring = false
   @State private var names = [""]
   @FocusState private var focused: Bool
   @EnvironmentObject var alerts: Alerts
@@ -134,10 +154,18 @@ struct Welcome: View {
               ).padding(.top)
           }.padding()
         }
+        Button(game.t("Meedoen of herstellen", "Join or restore")) { restoring = true }
+          .sheet(isPresented: $restoring) {
+            NavigationStack {
+              Form { Transfer(game: $game) }.navigationTitle(game.t("Huishouden", "Household"))
+            }
+          }
+        Button(game.t("Bestaand webaccount", "Existing web account")) { web = true }
+          .sheet(isPresented: $web) { WebAccount() }
         Text(
           game.t(
-            "Geen account nodig. Alles blijft op dit toestel.",
-            "No account needed. Your game stays on this device.")
+            "Geen account nodig. Je speelt standaard lokaal.",
+            "No account needed. Your game is local by default.")
         ).font(.footnote).foregroundStyle(.secondary)
       } else if step == 1 {
         VStack(spacing: 24) {
@@ -182,6 +210,12 @@ struct Welcome: View {
       } else {
         Form {
           Rhythm(game: $game)
+          let suggested = game.home.recommended(names.count, game.rest.count)
+          Button(game.t("Milo adviseert ", "Milo suggests ") + String(suggested) + " min") {
+            game.minutes = suggested
+          }
+          Button(game.t("Probeer een oefenronde", "Try a practice round")) { practice = true }
+            .sheet(isPresented: $practice) { Practice(game: game) }
           Section(game.t("Je eerste taken", "Your starter tasks")) {
             ForEach(game.home.starter) { task in Text(game.title(task)) }
           }
@@ -219,6 +253,24 @@ struct HomeOptions: View {
   ]
   var body: some View {
     Section(game.t("Jouw huis", "Your home")) {
+      Picker(
+        game.t("Woning", "Home"),
+        selection: Binding(
+          get: { game.home.house ?? (game.home.floors > 1) },
+          set: { value in
+            game.home.house = value
+            game.home.floors = value ? max(2, game.home.floors) : 1
+            if value {
+              game.home.extras.insert("garden")
+            } else {
+              game.home.extras.remove("garden")
+              game.home.extras.insert("balcony")
+            }
+          })
+      ) {
+        Text(game.t("Appartement", "Flat")).tag(false)
+        Text(game.t("Woonhuis", "House")).tag(true)
+      }.pickerStyle(.segmented)
       VStack(spacing: 0) {
         art("roof").resizable().scaledToFit()
         ForEach(1..<game.home.floors, id: \.self) { _ in art("storey").resizable().scaledToFit() }
@@ -227,6 +279,33 @@ struct HomeOptions: View {
       Stepper(
         game.t("Woonlagen", "Floors") + " · \(game.home.floors)", value: $game.home.floors,
         in: 1...4)
+      ForEach(0..<game.home.floors, id: \.self) { floor in
+        DisclosureGroup(
+          floor == 0
+            ? game.t("Begane grond", "Ground floor")
+            : game.t("Verdieping ", "Floor ") + String(floor)
+        ) {
+          ForEach(Home.rooms, id: \.self) { room in
+            Toggle(
+              game.text("room." + room),
+              isOn: Binding(
+                get: { game.home.levels(room).contains(floor) },
+                set: { _ in game.home.toggle(room, at: floor) }))
+          }
+        }
+        Text(
+          Home.rooms.filter { game.home.levels($0).contains(floor) }.map { game.text("room." + $0) }
+            .joined(separator: " · ")
+        ).font(.caption).foregroundStyle(.secondary)
+      }
+      Picker(
+        game.t("Hoe grondig?", "How thorough?"),
+        selection: Binding(get: { game.home.depth ?? "normal" }, set: { game.home.depth = $0 })
+      ) {
+        Text(game.t("Basis", "Basics")).tag("basic")
+        Text(game.t("Normaal", "Regular")).tag("normal")
+        Text(game.t("Grondig", "Thorough")).tag("thorough")
+      }
     }
     Section(game.t("Past bij jouw huis", "About your home")) {
       ForEach(choices, id: \.0) { choice in

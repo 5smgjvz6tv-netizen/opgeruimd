@@ -1,7 +1,9 @@
+import AudioToolbox
 import SwiftUI
 import UserNotifications
 
 struct Dashboard: View {
+  @EnvironmentObject var folderSync: FolderSync
   @Binding var game: Game
   @EnvironmentObject var alerts: Alerts
   @State private var reset = false
@@ -27,16 +29,17 @@ struct Dashboard: View {
                 }
                 ProgressView(
                   value: Double(xp - 25 * level * (level - 1)), total: Double(50 * level))
-                Text("Level \(level)").font(.caption).foregroundStyle(.secondary)
+                Text("Level \(level) · " + game.rank(i)).font(.caption).foregroundStyle(.secondary)
               }.padding(.vertical, 6)
             }
           }
+          ProgressSections(game: $game)
           Section(game.people[game.player]) {
             Label(
               game.t("Rondes op rij", "Round streak") + " · \(game.streak)",
               systemImage: "flame.fill")
             ForEach(game.history.keys.sorted(by: >), id: \.self) { day in
-              let done = (game.history[day] ?? []).filter { $0.done && $0.person == game.player }
+              let done = (game.history[day] ?? []).filter { $0.credits(game.player) }
               if !done.isEmpty {
                 DisclosureGroup(day + " · \(done.reduce(0){ $0 + $1.chore.points }) XP") {
                   ForEach(done) { item in Text(game.title(item.chore)) }
@@ -54,6 +57,7 @@ struct Dashboard: View {
               Text("English").tag(false)
             }.pickerStyle(.segmented)
           }
+          FeatureSettings(game: $game)
           Rhythm(game: $game)
           Section {
             Button(game.t("Verdeel open taken opnieuw", "Replan unfinished tasks")) {
@@ -79,6 +83,7 @@ struct Dashboard: View {
                       game.people[i] = name
                     }
                   }))
+              ProfileColor(game: $game, id: i)
             }
             if game.people.count < 8 {
               Button(game.t("Speler toevoegen", "Add player")) {
@@ -87,11 +92,12 @@ struct Dashboard: View {
               }
             }
           }
+          Transfer(game: $game)
           Section(game.t("Je gegevens", "Your data")) {
             Text(
               game.t(
-                "Dit spel gebruikt geen server. Je huis en scores staan alleen in deze app op dit toestel. Verwijder je de app, dan kun je deze gegevens verliezen.",
-                "This game uses no server. Your home and scores are stored in this app on this device. Deleting the app can erase this data."
+                "Je speelt lokaal. Alleen als je een map koppelt, deelt de app je huishouden via die map. Verwijder je de app, dan kun je deze gegevens verliezen.",
+                "You play locally. Your household is shared only if you connect a folder. Deleting the app can erase this data."
               ))
             ShareLink(item: HouseholdApp.file) {
               Label(
@@ -103,12 +109,14 @@ struct Dashboard: View {
             }
             .confirmationDialog(
               game.t(
-                "Alle spelers, taken en scores definitief wissen?",
-                "Permanently erase all players, tasks and scores?"), isPresented: $reset,
+                "Alle lokale spelgegevens wissen? Gedeelde bestanden blijven bestaan.",
+                "Erase all local game data? Shared files will remain."), isPresented: $reset,
               titleVisibility: .visible
             ) {
               Button(game.t("Alles wissen", "Erase everything"), role: .destructive) {
                 let language = game.dutch
+                folderSync.leave()
+                UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
                 game = Game(dutch: language)
                 UNUserNotificationCenter.current().removeAllDeliveredNotifications()
               }
@@ -126,6 +134,11 @@ struct Today: View {
   @Binding var game: Game
   @Binding var tab: Int
   @EnvironmentObject var alerts: Alerts
+  @State private var share = false
+  @State private var logging = false
+  @State private var later = false
+  @State private var learned: Chore?
+  @State private var levelUp = false
   @Environment(\.accessibilityReduceMotion) var reduceMotion
   var body: some View {
     NavigationStack {
@@ -149,7 +162,8 @@ struct Today: View {
               Text("\(game.done.count)/\(game.mine.count)").font(.title2.bold().monospacedDigit())
             }.frame(width: 92, height: 92).padding(7)
             VStack(alignment: .leading, spacing: 5) {
-              Text(game.people[game.player]).font(.title2.bold())
+              Text(game.people[game.player]).font(.title2.bold()).foregroundStyle(
+                game.color(game.player))
               Text("\(game.done.reduce(0){$0+$1.chore.points}) XP").font(.headline).foregroundStyle(
                 pine)
               Text(
@@ -163,26 +177,7 @@ struct Today: View {
               width: 72, height: 78)
             Text(coach).font(.subheadline.weight(.medium))
           }
-          if let end = game.timer {
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-              let seconds = max(0, Int(ceil(end.timeIntervalSince(context.date))))
-              HStack {
-                Text(String(format: "%02d:%02d", seconds / 60, seconds % 60)).font(
-                  .title.bold().monospacedDigit())
-                Spacer()
-                Button("+5 min") { game.timer = max(Date(), end).addingTimeInterval(300) }
-                Button(game.t("Stop", "Stop"), role: .destructive) { game.timer = nil }
-              }.buttonStyle(.borderless)
-            }
-          } else if !game.complete && !game.mine.isEmpty {
-            Button {
-              game.timer = Date().addingTimeInterval(Double(game.minutes * 60))
-              game.snooze = nil
-              Task { await alerts.update(Schedule(game), ask: true) }
-            } label: {
-              ActionLabel(game.t("Start ronde", "Start round") + " · \(game.minutes) min")
-            }.buttonStyle(.plain)
-          }
+          RoundClock(game: $game)
           if alerts.blocked {
             Link(
               game.t(
@@ -191,20 +186,38 @@ struct Today: View {
           }
         }
         Section(game.t("Mijn ronde", "My round")) {
-          ForEach(game.mine) { item in
+          ForEach(game.mine.sorted { ($0.chore.periodOrder) < ($1.chore.periodOrder) }) { item in
             HStack(spacing: 12) {
               Button {
-                guard let i = game.round.firstIndex(where: { $0.id == item.id }) else { return }
-                game.round[i].done.toggle()
-                if game.complete {
-                  game.timer = nil
-                  game.snooze = nil
+                let previous = game.level(game.player)
+                game.toggle(item.id)
+                if !item.done {
+                  if game.haptics != false {
+                    UINotificationFeedbackGenerator().notificationOccurred(.success)
+                  }
+                  if game.sound != false { AudioServicesPlaySystemSound(1104) }
+                  if game.level(game.player) > previous {
+                    levelUp = true
+                  } else if let i = game.chores.firstIndex(where: {
+                    $0.id == item.chore.id && $0.learned != true && $0.interval > 0
+                      && $0.weekdays.isEmpty
+                  }) {
+                    game.chores[i].learned = true
+                    learned = game.chores[i]
+                  }
                 }
               } label: {
                 HStack(spacing: 12) {
                   Image(systemName: item.done ? "checkmark.circle.fill" : "circle").font(.title2)
                     .foregroundStyle(pine)
                   VStack(alignment: .leading, spacing: 4) {
+                    if let period = item.chore.period {
+                      Text(game.periodLabel(period)).font(.caption).foregroundStyle(pine)
+                    }
+                    if let helper = item.helper { Text("+ " + game.people[helper]).font(.caption) }
+                    if let recipient = item.request {
+                      Text("→ " + game.people[recipient]).font(.caption)
+                    }
                     Text(game.title(item.chore)).foregroundStyle(.primary).strikethrough(item.done)
                     Text(
                       "\(item.chore.minutes) min · +\(item.chore.points) XP"
@@ -215,24 +228,13 @@ struct Today: View {
                 }.contentShape(Rectangle())
               }.buttonStyle(.plain).accessibilityValue(
                 item.done ? game.t("Klaar", "Done") : game.t("Open", "To do"))
-              if !item.done {
-                Menu {
-                  Button(game.t("Uitstellen", "Postpone")) { game.postpone(item) }
-                  ForEach(game.people.indices.filter { $0 != game.player }, id: \.self) { id in
-                    Button(game.t("Geef aan ", "Assign to ") + game.people[id]) {
-                      if let i = game.round.firstIndex(where: { $0.id == item.id }) {
-                        game.round[i].person = id
-                      }
-                    }
-                  }
-                } label: {
-                  Image(systemName: "ellipsis.circle").frame(width: 38, height: 44)
-                }.accessibilityLabel(game.t("Opties", "Options"))
-              }
+              if !item.done || game.people.count > 1 { Exchange(game: $game, item: item) }
             }
           }
+          Button(game.t("Al gedaan", "Already done")) { logging = true }
           Button(game.t("Kies een extra klus", "Pick a bonus chore")) { tab = 1 }
           if game.complete {
+            Button(game.t("Deel trofeekaart", "Share trophy card")) { share = true }
             ShareLink(
               item: game.t("Ronde klaar! ", "Round complete! ")
                 + game.done.map { game.title($0.chore) }.joined(separator: ", ")
@@ -241,29 +243,58 @@ struct Today: View {
               Label(game.t("Deel je ronde", "Share your round"), systemImage: "square.and.arrow.up")
             }
           } else if let date = game.snooze {
+            if let reason = game.snoozeReason { Text(reason) }
             Button(
               game.t("Annuleer seintje om ", "Cancel reminder at ")
                 + date.formatted(date: .omitted, time: .shortened)
-            ) { game.snooze = nil }
+            ) { game.clearSnooze() }
           } else if game.timer == nil && !game.mine.isEmpty {
-            Button(game.t("Herinner me over een uur", "Remind me in an hour")) {
-              game.snooze = Date().addingTimeInterval(3600)
-              Task { await alerts.update(Schedule(game), ask: true) }
-            }
+            Button(game.t("Herinner me later", "Remind me later")) { later = true }
           }
         }
+        ForEach(game.round.filter { $0.request == game.player && !$0.done }) { request in
+          Section(game.people[request.person] + game.t(" vraagt hulp", " needs a hand")) {
+            Text(game.title(request.chore))
+            HStack {
+              Button(game.t("Neem over", "Take over")) { game.answer(request.id, accept: true) }
+              Spacer()
+              Button(game.t("Nu niet", "Not now")) { game.answer(request.id, accept: false) }
+            }.buttonStyle(.borderless)
+          }
+        }
+        if let n = game.adaptiveMinutes {
+          Button(game.t("Milo stelt voor: ", "Milo suggests ") + String(n) + " min") {
+            game.minutes = n
+          }
+        }
+        GoalRow(game: game, goal: game.challenge)
       }.navigationTitle(game.t("Vandaag", "Today"))
+        .sheet(isPresented: $logging) { LogChore(game: $game) }
+        .sheet(isPresented: $share) { ShareCard(game: game) }
+        .sheet(isPresented: $later) { Snooze(game: $game) }
+        .sheet(item: $learned) { task in Routine(game: $game, task: task) }
+        .alert(
+          "Level \(game.level(game.player)) · " + game.rank(game.player), isPresented: $levelUp
+        ) { Button("OK") {} }
     }
   }
   var coach: String {
-    if game.complete { return game.t("Ronde klaar! Goed gedaan.", "Round complete! Nice work.") }
     if game.mine.isEmpty {
-      return game.rest.contains(game.weekday(Date()))
+      return game.rest.contains(game.weekday(game.today))
         ? game.t("Rustdag. Geniet ervan!", "Rest day. Enjoy it!")
         : game.t("Niets meer gepland.", "Nothing else planned.")
     }
-    return game.done.isEmpty
-      ? game.t("Zullen we samen beginnen?", "Ready to get started?")
-      : game.t("Lekker bezig! Nog eentje?", "Nice work! One more?")
+    let next = game.mine.first { !$0.done }
+    let bonus = game.done.filter(\.bonus).count
+    let n = String(game.done.count % 3 + 1)
+    let key =
+      game.complete
+      ? (bonus > 0 ? "finishExtra1" : "finish" + n)
+      : next?.bonus == true ? "bonus" + n : game.done.isEmpty ? "start" : "mid" + n
+    return game.text("bas." + key)
+      .replacingOccurrences(of: "{task}", with: next.map { game.title($0.chore) } ?? "")
+      .replacingOccurrences(of: "{xp}", with: String(game.done.reduce(0) { $0 + $1.chore.points }))
+      .replacingOccurrences(of: "{extra}", with: String(bonus))
+      .replacingOccurrences(of: "{name}", with: game.people[game.player])
   }
 }

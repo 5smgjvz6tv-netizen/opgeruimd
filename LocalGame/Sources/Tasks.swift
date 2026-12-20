@@ -1,26 +1,91 @@
 import SwiftUI
 
+let roomKeys = Home.rooms + ["boven", "beneden", "huisdier", "tuin", "balkon", "auto", "overig"]
+extension Game {
+  func dayName(_ i: Int) -> String {
+    (dutch
+      ? ["Ma", "Di", "Wo", "Do", "Vr", "Za", "Zo"] : ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"])[i]
+  }
+  func describe(_ task: Chore, _ due: Date?) -> String {
+    let repeatText =
+      !task.weekdays.isEmpty
+      ? task.weekdays.sorted().map(dayName).joined(separator: " · ")
+      : task.interval == 0
+        ? t("Eenmalig", "Once")
+        : task.interval == 1
+          ? t("Dagelijks", "Daily")
+          : t("Elke \(task.interval) dagen", "Every \(task.interval) days")
+    guard let due else { return t("Klaar", "Done") }
+    let days = Calendar.current.dateComponents([.day], from: due, to: today).day ?? 0
+    let when =
+      days > 0
+      ? t("\(days) d te laat", "\(days)d overdue")
+      : days == 0
+        ? t("Vandaag", "Today")
+        : due.formatted(
+          .dateTime.day().month().locale(Locale(identifier: dutch ? "nl_NL" : "en_GB")))
+    return repeatText + " · " + when
+  }
+}
 struct Tasks: View {
+  func inGroup(_ c: Chore, _ dates: [String: Date]) -> Bool {
+    switch group {
+    case 0...6: return c.weekdays.contains(group)
+    case 7: return c.weekdays.isEmpty && c.interval > 0
+    case 8: return c.weekdays.isEmpty && c.interval == 0
+    case 9: return (dates[c.id] ?? .distantFuture) < game.today
+    default: return true
+    }
+  }
   @Binding var game: Game
   @State private var search = ""
+  @State private var filter = ""
+  @State private var group = -1
+  @State private var logged: Chore?
+  @State private var chosen = Set<String>()
   @State private var editor: Chore?
   func matches(_ c: Chore) -> Bool {
-    search.isEmpty
-      || [c.nl, c.en, c.roomNL, c.roomEN].contains { $0.localizedCaseInsensitiveContains(search) }
+    guard filter.isEmpty || c.roomID == filter else { return false }
+    return search.isEmpty
+      || [c.nl, c.en, c.roomNL, c.roomEN, game.text("room." + c.roomID)].contains {
+        $0.localizedCaseInsensitiveContains(search)
+      }
   }
   var body: some View {
     NavigationStack {
       List {
+        let dates = game.dueDates
+        Section {
+          Picker(game.t("Kamer", "Room"), selection: $filter) {
+            Text(game.t("Alle kamers", "All rooms")).tag("")
+            ForEach(roomKeys, id: \.self) { Text(game.text("room." + $0)).tag($0) }
+          }
+          Picker(game.t("Planning", "Schedule"), selection: $group) {
+            Text(game.t("Alles", "All")).tag(-1)
+            Text(game.t("Te laat", "Overdue")).tag(9)
+            Text(game.t("Eenmalig", "Once")).tag(8)
+            Text(game.t("Terugkerend", "Recurring")).tag(7)
+            ForEach(0..<7, id: \.self) { i in Text(game.dayName(i)).tag(i) }
+          }
+        }
         Section(game.t("Thuis", "At home")) {
-          ForEach(game.chores.filter(matches)) { task in
+          ForEach(game.chores.filter { matches($0) && inGroup($0, dates) }) { task in
             HStack {
               Button {
                 editor = task
               } label: {
                 VStack(alignment: .leading) {
                   Text(game.title(task))
-                  Text("\(task.minutes) min · " + game.t(task.roomNL, task.roomEN)).font(.caption)
-                    .foregroundStyle(.secondary)
+                  Text(
+                    "\(task.minutes) min · " + game.text("room." + task.roomID)
+                      + " · +\(task.points) XP"
+                  ).font(.caption)
+                  Text(game.describe(task, dates[task.id])).font(.caption).foregroundStyle(
+                    (dates[task.id] ?? .distantFuture) < game.today ? Color.orange : Color.secondary
+                  )
+                  if let owner = task.owner {
+                    Text(game.people[owner]).font(.caption).foregroundStyle(game.color(owner))
+                  }
                 }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
               }.buttonStyle(.plain)
               if !game.round.contains(where: { $0.chore.id == task.id }) {
@@ -28,6 +93,8 @@ struct Tasks: View {
                   game.round.append(Entry(chore: task, person: game.player, bonus: true))
                 }.buttonStyle(.borderless)
               }
+            }.swipeActions(edge: .leading) {
+              Button(game.t("Al gedaan", "Already done")) { logged = task }.tint(pine)
             }.swipeActions {
               Button(role: .destructive) {
                 game.chores.removeAll { $0.id == task.id }
@@ -39,16 +106,23 @@ struct Tasks: View {
           }
         }
         Section(game.t("Bibliotheek", "Library")) {
+          if !chosen.isEmpty {
+            Button(game.t("Voeg selectie toe", "Add selection") + " (\(chosen.count))") {
+              for task in Chore.library where chosen.contains(task.id) { game.saveChore(task) }
+              chosen.removeAll()
+            }
+          }
           ForEach(
             Chore.library.filter { task in
               matches(task) && !game.chores.contains { $0.id == task.id }
             }
           ) { task in
             Button {
-              game.saveChore(task)
+              if !chosen.insert(task.id).inserted { chosen.remove(task.id) }
             } label: {
               HStack {
-                Image(systemName: "plus.circle.fill")
+                Image(
+                  systemName: chosen.contains(task.id) ? "checkmark.circle.fill" : "plus.circle")
                 Text(game.title(task)).foregroundStyle(.primary)
                 Spacer()
                 Text("\(task.minutes) min").font(.caption).foregroundStyle(.secondary)
@@ -68,6 +142,7 @@ struct Tasks: View {
           Label(game.t("Nieuwe taak", "New task"), systemImage: "plus")
         }
       }
+      .sheet(item: $logged) { task in LogChore(game: $game, selected: task) }
       .sheet(item: $editor) { task in Editor(game: $game, task: task) }
     }
   }
@@ -88,6 +163,30 @@ struct Editor: View {
               task.nl = $0
               task.en = $0
             }))
+        Picker(
+          game.t("Kamer", "Room"),
+          selection: Binding(
+            get: { task.roomID },
+            set: { key in
+              task.room = key
+              task.roomNL = Game.strings["room." + key]?[0] ?? key
+              task.roomEN = Game.strings["room." + key]?[1] ?? key
+            })
+        ) {
+          ForEach(roomKeys, id: \.self) { Text(game.text("room." + $0)).tag($0) }
+        }
+        Picker(game.t("Dagdeel", "Time of day"), selection: $task.period) {
+          Text(game.periodLabel("")).tag(nil as String?)
+          ForEach(["morning", "afternoon", "evening"], id: \.self) { key in
+            Text(game.periodLabel(key)).tag(Optional(key))
+          }
+        }
+        if task.interval == 0 && task.weekdays.isEmpty {
+          DatePicker(
+            game.t("Inplannen op", "Schedule for"),
+            selection: Binding(get: { task.due ?? Date() }, set: { task.due = $0 }),
+            displayedComponents: .date)
+        }
         Stepper("\(task.minutes) min", value: $task.minutes, in: 1...240)
         Picker(game.t("Zwaarte", "Effort"), selection: $task.effort) {
           Text(game.t("Licht", "Light")).tag(1)

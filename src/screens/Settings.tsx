@@ -132,7 +132,7 @@ function PrivacyAndAccount() {
     if (rows.error) { setErr(t('common.failed')); return }
     const payload = {
       exported_at: new Date().toISOString(),
-      profile: { name: d.me.name, color: d.me.color, lang: langChoice(), fallback_time: d.me.fallback_time },
+      profile: { user_id: d.me.user_id, name: d.me.name, color: d.me.color, lang: langChoice(), fallback_time: d.me.fallback_time },
       household: { name: d.household.name, size: d.household.size, block_minutes: d.household.block_minutes, rest_days: d.household.rest_days, rooms: d.household.rooms, home_layout: d.household.home_layout },
       tasks: d.tasks,
       rounds: rows.data.filter(i => [i.user_id, i.done_by, i.helper].includes(d.me.user_id)),
